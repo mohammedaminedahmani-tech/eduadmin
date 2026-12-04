@@ -63,7 +63,9 @@ function endAfterStart(form: AbstractControl): ValidationErrors | null {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>Annuler</button>
+        <button matButton type="button" mat-dialog-close [disabled]="state.saving()">
+          Annuler
+        </button>
         <button matButton="filled" type="submit" [disabled]="state.saving()">Enregistrer</button>
       </mat-dialog-actions>
     </form>

@@ -59,7 +59,9 @@ import { DialogForm } from '../../shared/dialog-form';
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>Annuler</button>
+        <button matButton type="button" mat-dialog-close [disabled]="state.saving()">
+          Annuler
+        </button>
         <button
           matButton="filled"
           type="submit"

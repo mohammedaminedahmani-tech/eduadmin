@@ -17,6 +17,7 @@ import { Program, Student } from '../../core/models';
 import { PagedList } from '../../core/paged-list';
 import { ProgramService } from '../../services/program-service';
 import { StudentService } from '../../services/student-service';
+import { openForm } from '../../shared/dialog-form';
 import { confirm } from '../../shared/confirm-dialog';
 import { ListPanel } from '../../shared/list-panel';
 import { StudentDialog } from './student-dialog';
@@ -75,19 +76,11 @@ export class Students {
 
   /** Ajoute un étudiant, ou modifie celui qui est donné. */
   protected openForm(student?: Student): void {
-    this.dialog
-      .open<StudentDialog, Student | undefined, Student>(StudentDialog, {
-        data: student,
-        width: '640px',
-      })
-      .afterClosed()
-      .subscribe((saved) => {
-        if (saved) {
-          const name = `${saved.firstName} ${saved.lastName}`;
-          this.messages.success(`${name} : fiche ${student ? 'modifiée' : 'ajoutée'}.`);
-          this.list.reload();
-        }
-      });
+    openForm<Student>(this.dialog, StudentDialog, student).subscribe((saved) => {
+      const name = `${saved.firstName} ${saved.lastName}`;
+      this.messages.success(`${name} : fiche ${student ? 'modifiée' : 'ajoutée'}.`);
+      this.list.reload();
+    });
   }
 
   protected remove(student: Student): void {

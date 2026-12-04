@@ -25,6 +25,7 @@ import { PagedList } from '../../core/paged-list';
 import { AcademicYearService } from '../../services/academic-year-service';
 import { EnrollmentService } from '../../services/enrollment-service';
 import { ProgramService } from '../../services/program-service';
+import { openForm } from '../../shared/dialog-form';
 import { ListPanel } from '../../shared/list-panel';
 import { EnrollmentActions } from './enrollment-actions';
 import { EnrollmentDialog } from './enrollment-dialog';
@@ -102,14 +103,9 @@ export class Enrollments {
   }
 
   protected openForm(): void {
-    this.dialog
-      .open<EnrollmentDialog, void, Enrollment>(EnrollmentDialog, { width: '640px' })
-      .afterClosed()
-      .subscribe((saved) => {
-        if (saved) {
-          this.messages.success('Demande envoyée. La scolarité va la traiter.');
-          this.list.reload();
-        }
-      });
+    openForm<Enrollment>(this.dialog, EnrollmentDialog).subscribe(() => {
+      this.messages.success('Demande envoyée. La scolarité va la traiter.');
+      this.list.reload();
+    });
   }
 }

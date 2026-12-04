@@ -11,6 +11,7 @@ import { errorMessage } from '../../core/http-utils';
 import { MessageService } from '../../core/message-service';
 import { AcademicYear } from '../../core/models';
 import { AcademicYearService } from '../../services/academic-year-service';
+import { openForm } from '../../shared/dialog-form';
 import { confirm } from '../../shared/confirm-dialog';
 import { AcademicYearDialog } from './academic-year-dialog';
 
@@ -59,18 +60,10 @@ export class AcademicYears {
 
   /** Ajoute une année, ou modifie celle qui est donnée. */
   protected openForm(year?: AcademicYear): void {
-    this.dialog
-      .open<AcademicYearDialog, AcademicYear | undefined, AcademicYear>(AcademicYearDialog, {
-        data: year,
-        width: '560px',
-      })
-      .afterClosed()
-      .subscribe((saved) => {
-        if (saved) {
-          this.messages.success(`Année ${saved.label} ${year ? 'modifiée' : 'ajoutée'}.`);
-          this.load();
-        }
-      });
+    openForm<AcademicYear>(this.dialog, AcademicYearDialog, year).subscribe((saved) => {
+      this.messages.success(`Année ${saved.label} ${year ? 'modifiée' : 'ajoutée'}.`);
+      this.load();
+    });
   }
 
   protected remove(year: AcademicYear): void {

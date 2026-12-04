@@ -79,7 +79,7 @@ export class PaymentActions {
       )
       .subscribe({
         next: () => this.done(`Paiement de ${studentName} validé.`),
-        error: (error) => this.messages.error(errorMessage(error)),
+        error: (error) => this.fail(error),
       });
   }
 
@@ -89,8 +89,14 @@ export class PaymentActions {
       .pipe(switchMap((reason) => this.service.reject(id, reason)))
       .subscribe({
         next: () => this.done(`Paiement de ${studentName} refusé.`),
-        error: (error) => this.messages.error(errorMessage(error)),
+        error: (error) => this.fail(error),
       });
+  }
+
+  /** Un refus vient souvent d'un dossier déjà traité par un collègue : on actualise aussi. */
+  private fail(error: unknown): void {
+    this.messages.error(errorMessage(error));
+    this.changed.emit();
   }
 
   private done(message: string): void {

@@ -17,6 +17,7 @@ import { MessageService } from '../../core/message-service';
 import { Program } from '../../core/models';
 import { PagedList } from '../../core/paged-list';
 import { ProgramService } from '../../services/program-service';
+import { openForm } from '../../shared/dialog-form';
 import { confirm } from '../../shared/confirm-dialog';
 import { ListPanel } from '../../shared/list-panel';
 import { ProgramDialog } from './program-dialog';
@@ -65,18 +66,10 @@ export class Programs {
 
   /** Ajoute une filière, ou modifie celle qui est donnée. */
   protected openForm(program?: Program): void {
-    this.dialog
-      .open<ProgramDialog, Program | undefined, Program>(ProgramDialog, {
-        data: program,
-        width: '640px',
-      })
-      .afterClosed()
-      .subscribe((saved) => {
-        if (saved) {
-          this.messages.success(`Filière ${saved.code} ${program ? 'modifiée' : 'ajoutée'}.`);
-          this.list.reload();
-        }
-      });
+    openForm<Program>(this.dialog, ProgramDialog, program).subscribe((saved) => {
+      this.messages.success(`Filière ${saved.code} ${program ? 'modifiée' : 'ajoutée'}.`);
+      this.list.reload();
+    });
   }
 
   protected remove(program: Program): void {

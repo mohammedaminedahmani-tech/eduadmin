@@ -1,9 +1,7 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import { Enrollment, Role } from '../../core/models';
-import { fakeSession } from '../../core/testing';
+import { cancelDialog, connectAs, findButton, pageOf, shownMessage } from '../../core/testing';
 import { EnrollmentDetail } from './enrollment-detail';
 import { Enrollments } from './enrollments';
 
@@ -27,50 +25,43 @@ const KARIM: Enrollment = {
 describe('Inscriptions', () => {
   let http: HttpTestingController;
 
-  function connect(role: Role): void {
-    sessionStorage.setItem('eduadmin.session', JSON.stringify(fakeSession(role)));
-    TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
-    });
-    http = TestBed.inject(HttpTestingController);
-  }
-
-  function page<T>(content: T[]) {
-    return { content, page: 0, size: 10, totalElements: content.length, totalPages: 1 };
-  }
-
   async function openList(role: Role): Promise<ComponentFixture<Enrollments>> {
-    connect(role);
+    http = connectAs(role);
     const fixture = TestBed.createComponent(Enrollments);
-    http.expectOne((r) => r.url.endsWith('/programs')).flush(page([]));
+    http.expectOne((r) => r.url.endsWith('/programs')).flush(pageOf([]));
     http.expectOne((r) => r.url.endsWith('/academic-years')).flush([]);
-    http.expectOne((r) => r.url.endsWith('/enrollments')).flush(page([KARIM]));
+    http.expectOne((r) => r.url.endsWith('/enrollments')).flush(pageOf([KARIM]));
     await fixture.whenStable();
     return fixture;
   }
 
-  function button(root: ParentNode, label: string): HTMLButtonElement | undefined {
-    return [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === label);
-  }
-
   it('laisse la scolarité décider', async () => {
     const fixture = await openList('SCOLARITE');
-    expect(button(fixture.nativeElement, 'Accepter')).toBeTruthy();
+    expect(findButton(fixture.nativeElement, 'Accepter')).toBeTruthy();
   });
 
   it('ne propose aucune décision au comptable', async () => {
     const fixture = await openList('COMPTABLE');
     expect(fixture.nativeElement.textContent).toContain('Karim Fassi');
-    expect(button(fixture.nativeElement, 'Accepter')).toBeUndefined();
+    expect(findButton(fixture.nativeElement, 'Accepter')).toBeUndefined();
+  });
+
+  it('ne refuse rien quand on annule', async () => {
+    const fixture = await openList('SCOLARITE');
+    findButton(fixture.nativeElement, 'Refuser')!.click();
+    await fixture.whenStable();
+    await cancelDialog();
+    http.verify();
+    expect(shownMessage()).toBeUndefined();
   });
 
   it('exige un motif avant de refuser une demande', async () => {
     const fixture = await openList('SCOLARITE');
-    button(fixture.nativeElement, 'Refuser')!.click();
+    findButton(fixture.nativeElement, 'Refuser')!.click();
     await fixture.whenStable();
 
     const dialog = document.querySelector('mat-dialog-container')!;
-    const submit = button(dialog, 'Refuser')!;
+    const submit = findButton(dialog, 'Refuser')!;
     submit.click();
     await fixture.whenStable();
     expect(dialog.textContent).toContain('Le motif est obligatoire');
@@ -88,7 +79,7 @@ describe('Inscriptions', () => {
   });
 
   it("n'appelle pas les paiements pour la scolarité, qui n'y a pas accès", async () => {
-    connect('SCOLARITE');
+    http = connectAs('SCOLARITE');
     const fixture = TestBed.createComponent(EnrollmentDetail);
     fixture.componentRef.setInput('id', '7');
     fixture.detectChanges();

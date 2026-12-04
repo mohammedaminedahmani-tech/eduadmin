@@ -9,6 +9,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { map } from 'rxjs';
 import { AuthService } from '../core/auth-service';
 import { MENU } from '../core/menu';
+import { MessageService } from '../core/message-service';
 import { ROLE_LABELS } from '../core/models';
 import { NotificationBell } from './notification-bell';
 
@@ -32,6 +33,7 @@ import { NotificationBell } from './notification-bell';
 export class Layout {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly messages = inject(MessageService);
 
   protected readonly user = this.auth.user;
   protected readonly roleLabels = ROLE_LABELS;
@@ -44,6 +46,21 @@ export class Layout {
       .pipe(map((state) => state.matches)),
     { requireSync: true },
   );
+
+  constructor() {
+    // Au chargement de l'application, vérifie que le profil n'a pas changé
+    const role = this.user()?.role;
+    this.auth.refresh().subscribe({
+      next: (user) => {
+        if (user.role !== role) {
+          this.logout();
+          this.messages.error('Votre profil a été modifié, reconnectez-vous.');
+        }
+      },
+      // Serveur injoignable : la page affiche déjà sa propre erreur
+      error: () => undefined,
+    });
+  }
 
   protected logout(): void {
     this.auth.logout();

@@ -16,6 +16,7 @@ import { MessageService } from '../../core/message-service';
 import { ROLE_LABELS, User, toOptions } from '../../core/models';
 import { PagedList } from '../../core/paged-list';
 import { UserService } from '../../services/user-service';
+import { openForm } from '../../shared/dialog-form';
 import { confirm } from '../../shared/confirm-dialog';
 import { ListPanel } from '../../shared/list-panel';
 import { UserDialog } from './user-dialog';
@@ -43,7 +44,9 @@ export class Users {
   private readonly dialog = inject(MatDialog);
   private readonly messages = inject(MessageService);
 
-  protected readonly currentUserId = inject(AuthService).user()?.id;
+  private readonly auth = inject(AuthService);
+
+  protected readonly currentUserId = this.auth.user()?.id;
   protected readonly columns = ['fullName', 'email', 'role', 'enabled', 'actions'];
   protected readonly roles = toOptions(ROLE_LABELS);
 
@@ -64,15 +67,14 @@ export class Users {
 
   /** Crée un compte, ou modifie celui qui est donné. */
   protected openForm(user?: User): void {
-    this.dialog
-      .open<UserDialog, User | undefined, User>(UserDialog, { data: user, width: '640px' })
-      .afterClosed()
-      .subscribe((saved) => {
-        if (saved) {
-          this.messages.success(`Compte de ${saved.fullName} ${user ? 'modifié' : 'créé'}.`);
-          this.list.reload();
-        }
-      });
+    openForm<User>(this.dialog, UserDialog, user).subscribe((saved) => {
+      if (saved.id === this.currentUserId) {
+        // Actualise le nom affiché en haut de la page
+        this.auth.setUser(saved);
+      }
+      this.messages.success(`Compte de ${saved.fullName} ${user ? 'modifié' : 'créé'}.`);
+      this.list.reload();
+    });
   }
 
   protected toggle(user: User): void {

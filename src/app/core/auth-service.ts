@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { LoginResponse, Role } from './models';
+import { LoginResponse, Role, User } from './models';
 
 const STORAGE_KEY = 'eduadmin.session';
 
@@ -21,12 +21,21 @@ export class AuthService {
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http
       .post<LoginResponse>(`${environment.apiUrl}/auth/login`, { email, password })
-      .pipe(
-        tap((session) => {
-          sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-          this.session.set(session);
-        }),
-      );
+      .pipe(tap((session) => this.save(session)));
+  }
+
+  /** Relit le compte : l'administrateur a pu le modifier depuis la connexion. */
+  refresh(): Observable<User> {
+    return this.http
+      .get<User>(`${environment.apiUrl}/auth/me`)
+      .pipe(tap((user) => this.setUser(user)));
+  }
+
+  setUser(user: User): void {
+    const session = this.session();
+    if (session) {
+      this.save({ ...session, user });
+    }
   }
 
   logout(): void {
@@ -43,6 +52,11 @@ export class AuthService {
   hasRole(...roles: Role[]): boolean {
     const user = this.user();
     return user !== null && roles.includes(user.role);
+  }
+
+  private save(session: LoginResponse): void {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    this.session.set(session);
   }
 }
 

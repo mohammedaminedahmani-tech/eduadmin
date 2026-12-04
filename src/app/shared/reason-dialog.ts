@@ -9,7 +9,8 @@ import {
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Observable, filter } from 'rxjs';
+import { Observable } from 'rxjs';
+import { openForm } from './dialog-form';
 
 /** Demande le motif d'un refus. L'étudiant le reçoit dans sa notification. */
 @Component({
@@ -54,8 +55,5 @@ export class ReasonDialog {
 
 /** Ouvre la fenêtre et renvoie le motif. N'émet rien si l'utilisateur annule. */
 export function askReason(dialog: MatDialog, title: string): Observable<string> {
-  return dialog
-    .open<ReasonDialog, string, string>(ReasonDialog, { data: title, width: '480px' })
-    .afterClosed()
-    .pipe(filter((reason) => reason !== undefined));
+  return openForm<string>(dialog, ReasonDialog, title);
 }

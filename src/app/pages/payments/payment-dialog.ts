@@ -19,7 +19,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Observable, filter } from 'rxjs';
+import { Observable } from 'rxjs';
 import { errorMessage, today } from '../../core/http-utils';
 import {
   Enrollment,
@@ -31,7 +31,7 @@ import {
 } from '../../core/models';
 import { EnrollmentService } from '../../services/enrollment-service';
 import { PaymentService } from '../../services/payment-service';
-import { DialogForm } from '../../shared/dialog-form';
+import { DialogForm, openForm } from '../../shared/dialog-form';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -135,11 +135,5 @@ export class PaymentDialog {
 
 /** Ouvre le formulaire. N'émet que si un paiement a été déposé. */
 export function openPaymentForm(dialog: MatDialog, enrollment?: Enrollment): Observable<Payment> {
-  return dialog
-    .open<PaymentDialog, Enrollment | undefined, Payment>(PaymentDialog, {
-      data: enrollment,
-      width: '640px',
-    })
-    .afterClosed()
-    .pipe(filter((payment) => payment !== undefined));
+  return openForm<Payment>(dialog, PaymentDialog, enrollment);
 }

@@ -1,0 +1,49 @@
+:host {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 16px;
+  background: #1e293b;
+}
+
+.card {
+  width: 100%;
+  max-width: 400px;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 30%);
+}
+
+.brand {
+  padding: 32px 32px 0;
+  text-align: center;
+}
+
+.brand mat-icon {
+  width: 48px;
+  height: 48px;
+  font-size: 48px;
+  color: var(--mat-sys-primary);
+}
+
+.brand h1 {
+  margin: 8px 0 4px;
+  font-size: 26px;
+}
+
+.brand p {
+  margin: 0;
+  color: #64748b;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 32px 32px;
+}
+
+.form-error {
+  margin: 0 0 8px;
+}

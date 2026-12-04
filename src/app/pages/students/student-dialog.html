@@ -1,0 +1,45 @@
+<h2 mat-dialog-title>{{ student ? 'Modifier un étudiant' : 'Ajouter un étudiant' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Code</mat-label>
+        <input matInput formControlName="code" />
+        <mat-error>1 à 20 lettres, chiffres ou tirets</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" formControlName="email" />
+        <mat-error>Saisissez un email valide</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Prénom</mat-label>
+        <input matInput formControlName="firstName" />
+        <mat-error>Obligatoire, 60 caractères maximum</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Nom</mat-label>
+        <input matInput formControlName="lastName" />
+        <mat-error>Obligatoire, 60 caractères maximum</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Téléphone (facultatif)</mat-label>
+        <input matInput type="tel" formControlName="phone" placeholder="06 12 34 56 78" />
+        <mat-error>Numéro invalide</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" floatLabel="always">
+        <mat-label>Date de naissance (facultatif)</mat-label>
+        <input matInput type="date" formControlName="birthDate" [max]="today" />
+      </mat-form-field>
+    </div>
+    @if (error(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close>Annuler</button>
+    <button matButton="filled" type="submit" [disabled]="saving()">Enregistrer</button>
+  </mat-dialog-actions>
+</form>

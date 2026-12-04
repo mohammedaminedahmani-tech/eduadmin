@@ -1,0 +1,18 @@
+@if (user(); as user) {
+  <div class="page-header">
+    <div>
+      <h1>Bonjour {{ user.fullName }}</h1>
+      <p>Vous êtes connecté avec le profil {{ roleLabels[user.role] }}.</p>
+    </div>
+  </div>
+}
+
+<div class="shortcuts">
+  @for (item of shortcuts; track item.path) {
+    <a [routerLink]="item.path">
+      <mat-icon>{{ item.icon }}</mat-icon>
+      <strong>{{ item.label }}</strong>
+      <span>{{ item.description }}</span>
+    </a>
+  }
+</div>

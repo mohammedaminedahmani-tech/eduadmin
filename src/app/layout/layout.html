@@ -1,0 +1,55 @@
+<mat-sidenav-container>
+  <mat-sidenav #sidenav [mode]="isMobile() ? 'over' : 'side'" [opened]="!isMobile()">
+    <a class="logo" routerLink="/"><mat-icon>school</mat-icon>EduAdmin</a>
+    <nav aria-label="Menu principal">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="isMobile() && sidenav.close()"
+      >
+        <mat-icon>dashboard</mat-icon>Accueil
+      </a>
+      @for (item of menu; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="isMobile() && sidenav.close()"
+        >
+          <mat-icon>{{ item.icon }}</mat-icon>{{ item.label }}
+        </a>
+      }
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <header>
+      @if (isMobile()) {
+        <button matIconButton aria-label="Ouvrir le menu" (click)="sidenav.toggle()">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <span class="spacer"></span>
+      <app-notification-bell />
+      @if (user(); as user) {
+        <button matButton [matMenuTriggerFor]="account">
+          <mat-icon>account_circle</mat-icon>
+          {{ user.fullName }}
+        </button>
+        <mat-menu #account="matMenu" xPosition="before">
+          <div class="account">
+            <strong>{{ roleLabels[user.role] }}</strong>
+            <span>{{ user.email }}</span>
+          </div>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon>logout</mat-icon>Se déconnecter
+          </button>
+        </mat-menu>
+      }
+    </header>
+
+    <main><router-outlet /></main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

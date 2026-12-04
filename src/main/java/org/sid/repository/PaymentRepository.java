@@ -2,6 +2,7 @@ package org.sid.repository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import org.sid.entites.Payment;
 import org.sid.entites.PaymentStatus;
@@ -20,6 +21,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @EntityGraph(attributePaths = {"enrollment.student", "enrollment.program"})
     List<Payment> findByStatus(PaymentStatus status);
+
+    @Query("select p.enrollment.student.code from Payment p where p.id = :id")
+    Optional<String> findStudentCodeById(Long id);
 
     /** Total des paiements d'une inscription pour un statut donné (0 s'il n'y en a pas). */
     @Query("""

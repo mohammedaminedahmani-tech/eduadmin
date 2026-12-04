@@ -1,0 +1,218 @@
+package org.sid.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.sid.dto.LoginRequest;
+import org.sid.entites.AppUser;
+import org.sid.entites.Enrollment;
+import org.sid.entites.Payment;
+import org.sid.repository.AppUserRepository;
+import org.sid.repository.EnrollmentRepository;
+import org.sid.repository.PaymentRepository;
+import org.sid.service.AuthService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Vérifie la connexion et les droits avec de vrais jetons et les comptes de démonstration. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional // chaque test est annulé à la fin
+class SecurityTests {
+
+    private static final String MOHAMED = "112233";
+    private static final String IMANE = "112244";
+
+    @Autowired MockMvc mvc;
+    @Autowired AuthService authService;
+    @Autowired JwtEncoder jwtEncoder;
+    @Autowired AppUserRepository userRepository;
+    @Autowired EnrollmentRepository enrollmentRepository;
+    @Autowired PaymentRepository paymentRepository;
+    @Value("${app.demo-data.password}") String password;
+
+    // ===================== Connexion =====================
+
+    @Test
+    void loginReturnsTokenAndProfileWithoutPassword() throws Exception {
+        login("scolarite@eduadmin.test", password)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.user.role").value("SCOLARITE"))
+                .andExpect(jsonPath("$.user.password").doesNotExist());
+    }
+
+    @Test
+    void wrongPasswordAndUnknownEmailGiveTheSameError() throws Exception {
+        for (String email : new String[] {"admin@eduadmin.test", "inconnu@eduadmin.test"}) {
+            login(email, "mauvais").andExpect(status().isUnauthorized())
+                    .andExpect(status().reason("Email ou mot de passe incorrect"));
+        }
+    }
+
+    @Test
+    void disabledAccountCannotLogIn() throws Exception {
+        login("ancien.agent@eduadmin.test", password).andExpect(status().isUnauthorized())
+                .andExpect(status().reason("Ce compte est désactivé"));
+    }
+
+    @Test
+    void tokenStopsWorkingAsSoonAsAccountIsDisabled() throws Exception {
+        String token = token("comptable");
+        mvc.perform(get("/auth/me").header("Authorization", token)).andExpect(status().isOk());
+
+        AppUser user = userRepository.findByEmail("comptable@eduadmin.test").orElseThrow();
+        user.setEnabled(false);
+        userRepository.saveAndFlush(user);
+
+        mvc.perform(get("/auth/me").header("Authorization", token)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void missingInvalidOrExpiredTokenIsRejected() throws Exception {
+        mvc.perform(get("/students")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        mvc.perform(get("/students").header("Authorization", token("scolarite") + "x"))
+                .andExpect(status().isUnauthorized());
+
+        Instant past = Instant.now().minusSeconds(7200);
+        String expired = jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(),
+                JwtClaimsSet.builder().subject("scolarite@eduadmin.test")
+                        .issuedAt(past).expiresAt(past.plusSeconds(60)).build())).getTokenValue();
+        mvc.perform(get("/students").header("Authorization", "Bearer " + expired))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // ===================== Droits par rôle =====================
+
+    @ParameterizedTest(name = "{0} : {1} -> {2}")
+    @CsvSource({
+            "scolarite, /students, 200",
+            "comptable, /students, 200",
+            "admin, /students, 403",
+            "mohamed.alami, /students, 403",
+            "comptable, /payments, 200",
+            "scolarite, /payments, 403",
+            "admin, /payments, 403",
+            "mohamed.alami, /payments, 403",
+            "mohamed.alami, /paymentsByStatus?status=CREATED, 403",
+            "mohamed.alami, /studentsByProgram?programId=GLSID, 403",
+            "mohamed.alami, /students/112233, 200",
+            "mohamed.alami, /students/112244, 403",
+            "mohamed.alami, /students/112233/payments, 200",
+            "mohamed.alami, /students/112244/payments, 403",
+    })
+    void readAccess(String login, String url, int expected) throws Exception {
+        mvc.perform(get(url).header("Authorization", token(login))).andExpect(status().is(expected));
+    }
+
+    @ParameterizedTest(name = "{0} crée un étudiant -> {1}")
+    @CsvSource({"scolarite, 200", "comptable, 403", "admin, 403", "mohamed.alami, 403"})
+    void onlyScolariteCreatesStudents(String login, int expected) throws Exception {
+        mvc.perform(post("/students").header("Authorization", token(login))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code":"T1","firstName":"Test","lastName":"Test","programId":"GLSID"}"""))
+                .andExpect(status().is(expected));
+    }
+
+    @ParameterizedTest(name = "{0} traite un paiement -> {1}")
+    @CsvSource({"comptable, 200", "scolarite, 403", "admin, 403", "mohamed.alami, 403"})
+    void onlyComptableProcessesPayments(String login, int expected) throws Exception {
+        mvc.perform(put("/payments/{id}/updateStatus", paymentOf(MOHAMED).getId())
+                        .param("status", "VALIDATED").header("Authorization", token(login)))
+                .andExpect(status().is(expected));
+    }
+
+    // ===================== Un étudiant ne voit que son dossier =====================
+
+    @Test
+    void studentReadsOnlyOwnPaymentAndFile() throws Exception {
+        String token = token("mohamed.alami");
+        for (String suffix : new String[] {"", "/file"}) {
+            mvc.perform(get("/payments/" + paymentOf(MOHAMED).getId() + suffix).header("Authorization", token))
+                    .andExpect(status().isOk());
+            mvc.perform(get("/payments/" + paymentOf(IMANE).getId() + suffix).header("Authorization", token))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void studentPaysOnlyForOwnEnrollment() throws Exception {
+        assertThat(submitPayment("mohamed.alami", MOHAMED)).isEqualTo(200);
+        assertThat(submitPayment("mohamed.alami", IMANE)).isEqualTo(403);
+        assertThat(submitPayment("comptable", MOHAMED)).isEqualTo(403);
+    }
+
+    // ===================== CORS et documentation =====================
+
+    @Test
+    void onlyTheFrontendOriginIsAllowed() throws Exception {
+        mvc.perform(options("/students").header("Origin", "http://localhost:4200")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "Authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
+        mvc.perform(options("/students").header("Origin", "http://autre-site.test")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void apiDocumentationIsPublic() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.securitySchemes.jwt.scheme").value("bearer"));
+    }
+
+    // ===================== Utilitaires =====================
+
+    private ResultActions login(String email, String pwd) throws Exception {
+        return mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, pwd)));
+    }
+
+    private String token(String login) {
+        return "Bearer " + authService.login(new LoginRequest(login + "@eduadmin.test", password)).token();
+    }
+
+    private Payment paymentOf(String studentCode) {
+        return paymentRepository.findByEnrollmentStudentCode(studentCode).get(0);
+    }
+
+    private int submitPayment(String login, String studentCode) throws Exception {
+        Enrollment enrollment = paymentOf(studentCode).getEnrollment();
+        return mvc.perform(multipart("/payments")
+                        .file(new MockMultipartFile("file", "recu.pdf", "application/pdf", "%PDF-1.4".getBytes()))
+                        .param("date", "2026-12-04").param("amount", "100").param("type", "CASH")
+                        .param("enrollmentId", enrollment.getId().toString())
+                        .header("Authorization", token(login)))
+                .andReturn().getResponse().getStatus();
+    }
+}

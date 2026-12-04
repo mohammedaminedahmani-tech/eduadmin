@@ -33,13 +33,13 @@
         <input matInput type="date" formControlName="birthDate" [max]="today" />
       </mat-form-field>
     </div>
-    @if (error(); as message) {
+    @if (state.error(); as message) {
       <p class="form-error" role="alert">{{ message }}</p>
     }
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
     <button matButton type="button" mat-dialog-close>Annuler</button>
-    <button matButton="filled" type="submit" [disabled]="saving()">Enregistrer</button>
+    <button matButton="filled" type="submit" [disabled]="state.saving()">Enregistrer</button>
   </mat-dialog-actions>
 </form>

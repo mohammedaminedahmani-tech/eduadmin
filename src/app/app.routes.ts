@@ -27,6 +27,44 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/students/students').then((m) => m.Students),
       },
       {
+        path: 'inscriptions',
+        title: 'Inscriptions · EduAdmin',
+        canActivate: [roleGuard('SCOLARITE', 'COMPTABLE', 'ETUDIANT')],
+        loadComponent: () => import('./pages/enrollments/enrollments').then((m) => m.Enrollments),
+      },
+      {
+        path: 'inscriptions/:id',
+        title: 'Dossier · EduAdmin',
+        canActivate: [roleGuard('SCOLARITE', 'COMPTABLE', 'ETUDIANT')],
+        loadComponent: () =>
+          import('./pages/enrollments/enrollment-detail').then((m) => m.EnrollmentDetail),
+      },
+      {
+        path: 'paiements',
+        title: 'Paiements · EduAdmin',
+        canActivate: [roleGuard('COMPTABLE', 'ETUDIANT')],
+        loadComponent: () => import('./pages/payments/payments').then((m) => m.Payments),
+      },
+      {
+        path: 'filieres',
+        title: 'Filières · EduAdmin',
+        canActivate: [roleGuard('SCOLARITE', 'ETUDIANT')],
+        loadComponent: () => import('./pages/programs/programs').then((m) => m.Programs),
+      },
+      {
+        path: 'annees',
+        title: 'Années universitaires · EduAdmin',
+        canActivate: [roleGuard('SCOLARITE')],
+        loadComponent: () =>
+          import('./pages/academic-years/academic-years').then((m) => m.AcademicYears),
+      },
+      {
+        path: 'comptes',
+        title: 'Comptes · EduAdmin',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/users/users').then((m) => m.Users),
+      },
+      {
         path: 'acces-refuse',
         title: 'Accès refusé · EduAdmin',
         loadComponent: () => import('./pages/message/message').then((m) => m.Message),

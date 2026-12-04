@@ -1,18 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltip } from '@angular/material/tooltip';
-import { debounceTime, filter, switchMap } from 'rxjs';
+import { filter, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth-service';
 import { errorMessage } from '../../core/http-utils';
 import { MessageService } from '../../core/message-service';
@@ -21,19 +18,19 @@ import { PagedList } from '../../core/paged-list';
 import { ProgramService } from '../../services/program-service';
 import { StudentService } from '../../services/student-service';
 import { confirm } from '../../shared/confirm-dialog';
+import { ListPanel } from '../../shared/list-panel';
 import { StudentDialog } from './student-dialog';
 
 @Component({
   selector: 'app-students',
   imports: [
+    ListPanel,
     ReactiveFormsModule,
     MatButton,
     MatFormFieldModule,
     MatIcon,
     MatIconButton,
     MatInput,
-    MatPaginator,
-    MatProgressBar,
     MatSelectModule,
     MatSortModule,
     MatTableModule,
@@ -66,10 +63,7 @@ export class Students {
   });
 
   constructor() {
-    this.filters.valueChanges
-      .pipe(debounceTime(300), takeUntilDestroyed())
-      .subscribe(() => this.list.filter(this.filters.getRawValue()));
-    this.list.reload();
+    this.list.bind(this.filters);
 
     inject(ProgramService)
       .search({ size: 100 })

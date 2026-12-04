@@ -1,0 +1,82 @@
+<div class="page-header">
+  <div>
+    <h1>Comptes</h1>
+    <p>{{ list.total() }} compte{{ list.total() > 1 ? 's' : '' }}</p>
+  </div>
+  <button matButton="filled" (click)="openForm()">
+    <mat-icon>person_add</mat-icon>Créer un compte
+  </button>
+</div>
+
+<app-list-panel [list]="list" empty="Aucun compte ne correspond à votre recherche.">
+  <form class="filters" [formGroup]="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Rechercher</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput formControlName="search" placeholder="Nom ou email" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Profil</mat-label>
+      <mat-select formControlName="role">
+        <mat-option value="">Tous</mat-option>
+        @for (role of roles; track role.value) {
+          <mat-option [value]="role.value">{{ role.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>État</mat-label>
+      <mat-select formControlName="enabled">
+        <mat-option value="">Tous</mat-option>
+        <mat-option value="true">Actifs</mat-option>
+        <mat-option value="false">Désactivés</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </form>
+
+  <table mat-table [dataSource]="list.items()" matSort (matSortChange)="list.sortBy($event)">
+    <ng-container matColumnDef="fullName">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Nom</th>
+      <td mat-cell *matCellDef="let item">{{ item.fullName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="email">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Email</th>
+      <td mat-cell *matCellDef="let item">{{ item.email }}</td>
+    </ng-container>
+    <ng-container matColumnDef="role">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Profil</th>
+      <td mat-cell *matCellDef="let item">
+        {{ roleLabel(item) }}{{ item.studentCode ? ' (' + item.studentCode + ')' : '' }}
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="enabled">
+      <th mat-header-cell *matHeaderCellDef>État</th>
+      <td mat-cell *matCellDef="let item">
+        <span class="chip" [class.chip-on]="item.enabled">
+          {{ item.enabled ? 'Actif' : 'Désactivé' }}
+        </span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>Actions</th>
+      <td mat-cell *matCellDef="let item">
+        <button
+          matIconButton
+          matTooltip="Modifier"
+          [attr.aria-label]="'Modifier le compte de ' + item.fullName"
+          (click)="openForm(item)"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        @if (item.id !== currentUserId) {
+          <button matButton (click)="toggle(item)">
+            {{ item.enabled ? 'Désactiver' : 'Réactiver' }}
+          </button>
+        }
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+</app-list-panel>

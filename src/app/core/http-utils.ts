@@ -33,3 +33,10 @@ export function errorMessage(error: unknown): string {
 export function fieldErrors(error: unknown): Record<string, string> {
   return (error instanceof HttpErrorResponse && (error.error as ApiError | null)?.fields) || {};
 }
+
+/** Date du jour au format des champs date (AAAA-MM-JJ), à l'heure locale. */
+export function today(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

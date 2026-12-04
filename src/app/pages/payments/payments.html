@@ -1,0 +1,89 @@
+<div class="page-header">
+  <div>
+    <h1>{{ isStudent ? 'Mes paiements' : 'Paiements' }}</h1>
+    <p>{{ list.total() }} paiement{{ list.total() > 1 ? 's' : '' }}</p>
+  </div>
+  @if (isStudent) {
+    <button matButton="filled" (click)="openForm()">
+      <mat-icon>upload_file</mat-icon>Déposer un paiement
+    </button>
+  }
+</div>
+
+<app-list-panel [list]="list" empty="Aucun paiement ne correspond à votre recherche.">
+  <form class="filters" [formGroup]="filters">
+    @if (!isStudent) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Rechercher</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput formControlName="search" placeholder="Nom ou code de l'étudiant" />
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Statut</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="">Tous</mat-option>
+        @for (status of statuses; track status.value) {
+          <mat-option [value]="status.value">{{ status.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Moyen</mat-label>
+      <mat-select formControlName="type">
+        <mat-option value="">Tous</mat-option>
+        @for (type of types; track type.value) {
+          <mat-option [value]="type.value">{{ type.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+      <mat-label>À partir du</mat-label>
+      <input matInput type="date" formControlName="from" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+      <mat-label>Jusqu'au</mat-label>
+      <input matInput type="date" formControlName="to" />
+    </mat-form-field>
+  </form>
+
+  <table mat-table [dataSource]="list.items()" matSort (matSortChange)="list.sortBy($event)">
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
+      <td mat-cell *matCellDef="let item">{{ item.date | date: 'dd/MM/yyyy' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="studentName">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Étudiant</th>
+      <td mat-cell *matCellDef="let item">{{ item.studentName }} ({{ item.studentCode }})</td>
+    </ng-container>
+    <ng-container matColumnDef="enrollment">
+      <th mat-header-cell *matHeaderCellDef>Inscription</th>
+      <td mat-cell *matCellDef="let item">
+        <a [routerLink]="['/inscriptions', item.enrollmentId]"
+          >{{ item.programCode }} {{ item.academicYear }}</a
+        >
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Moyen</th>
+      <td mat-cell *matCellDef="let item">{{ typeLabel(item) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="amount">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header class="amount">Montant</th>
+      <td mat-cell *matCellDef="let item" class="amount">{{ item.amount | currency }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Statut</th>
+      <td mat-cell *matCellDef="let item"><app-payment-status [payment]="item" /></td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>Actions</th>
+      <td mat-cell *matCellDef="let item">
+        <app-payment-actions [payment]="item" (changed)="list.reload()" />
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+</app-list-panel>

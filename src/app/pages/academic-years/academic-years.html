@@ -1,0 +1,69 @@
+<div class="page-header">
+  <div>
+    <h1>Années universitaires</h1>
+    <p>Les étudiants peuvent demander une inscription pour les années ouvertes.</p>
+  </div>
+  <button matButton="filled" (click)="openForm()"><mat-icon>add</mat-icon>Ajouter</button>
+</div>
+
+<section class="panel">
+  <mat-progress-bar mode="indeterminate" [style.visibility]="loading() ? '' : 'hidden'" />
+  @if (error(); as message) {
+    <div class="empty" role="alert">
+      <p>{{ message }}</p>
+      <button matButton="outlined" (click)="load()">Réessayer</button>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table mat-table [dataSource]="years()">
+        <ng-container matColumnDef="label">
+          <th mat-header-cell *matHeaderCellDef>Année</th>
+          <td mat-cell *matCellDef="let item">{{ item.label }}</td>
+        </ng-container>
+        <ng-container matColumnDef="startDate">
+          <th mat-header-cell *matHeaderCellDef>Début</th>
+          <td mat-cell *matCellDef="let item">{{ item.startDate | date: 'dd/MM/yyyy' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="endDate">
+          <th mat-header-cell *matHeaderCellDef>Fin</th>
+          <td mat-cell *matCellDef="let item">{{ item.endDate | date: 'dd/MM/yyyy' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="enrollmentOpen">
+          <th mat-header-cell *matHeaderCellDef>Inscriptions</th>
+          <td mat-cell *matCellDef="let item">
+            <span class="chip" [class.chip-on]="item.enrollmentOpen">
+              {{ item.enrollmentOpen ? 'Ouvertes' : 'Fermées' }}
+            </span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let item">
+            <button
+              matIconButton
+              matTooltip="Modifier"
+              [attr.aria-label]="'Modifier ' + item.label"
+              (click)="openForm(item)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              matIconButton
+              matTooltip="Supprimer"
+              [attr.aria-label]="'Supprimer ' + item.label"
+              (click)="remove(item)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+    @if (!loading() && years().length === 0) {
+      <p class="empty">Aucune année universitaire enregistrée.</p>
+    }
+  }
+</section>

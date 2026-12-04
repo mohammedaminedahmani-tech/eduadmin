@@ -2,12 +2,41 @@
   <div class="page-header">
     <div>
       <h1>Bonjour {{ user.fullName }}</h1>
-      <p>Vous êtes connecté avec le profil {{ roleLabels[user.role] }}.</p>
+      <p>
+        Profil {{ roleLabels[user.role] }}
+        @if (dashboard(); as data) {
+          · Année universitaire {{ data.academicYear }}
+        }
+      </p>
     </div>
   </div>
 }
 
-<div class="shortcuts">
+@if (error(); as message) {
+  <div class="panel empty" role="alert">
+    <p>{{ message }}</p>
+    <button matButton="outlined" (click)="load()">Réessayer</button>
+  </div>
+} @else if (dashboard(); as data) {
+  <dl class="indicators">
+    @for (item of data.indicators; track item.label) {
+      <div class="panel">
+        <dt>{{ item.label }}</dt>
+        <dd>
+          {{ item.value | number: (item.unit ? '1.2-2' : '1.0-0') }}
+          @if (item.unit) {
+            <small>{{ item.unit }}</small>
+          }
+        </dd>
+      </div>
+    }
+  </dl>
+} @else {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<h2>Accès rapides</h2>
+<nav class="shortcuts" aria-label="Accès rapides">
   @for (item of shortcuts; track item.path) {
     <a [routerLink]="item.path">
       <mat-icon>{{ item.icon }}</mat-icon>
@@ -15,4 +44,12 @@
       <span>{{ item.description }}</span>
     </a>
   }
-</div>
+</nav>
+
+@if (dashboard()?.charts; as charts) {
+  <div class="charts">
+    @for (chart of charts; track chart.title) {
+      <app-chart-card [chart]="chart" />
+    }
+  </div>
+}

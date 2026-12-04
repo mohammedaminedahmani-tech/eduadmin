@@ -1,0 +1,41 @@
+<h2 mat-dialog-title>{{ program ? 'Modifier une filière' : 'Ajouter une filière' }}</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Code</mat-label>
+        <input matInput formControlName="code" />
+        <mat-error>1 à 20 lettres, chiffres ou tirets</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Nom</mat-label>
+        <input matInput formControlName="name" />
+        <mat-error>Obligatoire, 120 caractères maximum</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Capacité (places)</mat-label>
+        <input matInput type="number" min="1" step="1" formControlName="capacity" />
+        <mat-error>Nombre entier, au moins 1</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Frais annuels (MAD)</mat-label>
+        <input matInput type="number" min="0.01" step="0.01" formControlName="annualFees" />
+        <mat-error>Saisissez un montant supérieur à zéro</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>Description (facultatif)</mat-label>
+        <textarea matInput rows="3" maxlength="500" formControlName="description"></textarea>
+      </mat-form-field>
+      <mat-slide-toggle class="wide" formControlName="active">
+        Filière active, ouverte aux demandes
+      </mat-slide-toggle>
+    </div>
+    @if (state.error(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close>Annuler</button>
+    <button matButton="filled" type="submit" [disabled]="state.saving()">Enregistrer</button>
+  </mat-dialog-actions>
+</form>

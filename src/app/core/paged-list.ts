@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormGroup } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
 import { Sort } from '@angular/material/sort';
-import { Observable, Subject, catchError, of, switchMap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { Query, errorMessage } from './http-utils';
 import { Page } from './models';
 
@@ -48,6 +49,14 @@ export class PagedList<T> {
     this.loading.set(true);
     this.error.set(null);
     this.requests.next();
+  }
+
+  /** Charge la liste, puis la recharge quand le formulaire de filtres change. */
+  bind(form: FormGroup): void {
+    form.valueChanges
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe(() => this.filter(form.getRawValue()));
+    this.filter(form.getRawValue());
   }
 
   /** Change les filtres et revient à la première page. */

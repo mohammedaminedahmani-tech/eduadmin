@@ -8,7 +8,7 @@
   }
 </div>
 
-<section class="panel">
+<app-list-panel [list]="list" empty="Aucun étudiant ne correspond à votre recherche.">
   <form class="filters" [formGroup]="filters">
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Rechercher</mat-label>
@@ -26,76 +26,54 @@
     </mat-form-field>
   </form>
 
-  <mat-progress-bar mode="indeterminate" [style.visibility]="list.loading() ? '' : 'hidden'" />
+  <table mat-table [dataSource]="list.items()" matSort (matSortChange)="list.sortBy($event)">
+    <ng-container matColumnDef="code">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Code</th>
+      <td mat-cell *matCellDef="let student">{{ student.code }}</td>
+    </ng-container>
+    <ng-container matColumnDef="lastName">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Nom</th>
+      <td mat-cell *matCellDef="let student">{{ student.lastName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="firstName">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Prénom</th>
+      <td mat-cell *matCellDef="let student">{{ student.firstName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="email">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Email</th>
+      <td mat-cell *matCellDef="let student">{{ student.email ?? '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="phone">
+      <th mat-header-cell *matHeaderCellDef>Téléphone</th>
+      <td mat-cell *matCellDef="let student">{{ student.phone ?? '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="programCode">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Filière</th>
+      <td mat-cell *matCellDef="let student">{{ student.programCode ?? '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>Actions</th>
+      <td mat-cell *matCellDef="let student">
+        <button
+          matIconButton
+          matTooltip="Modifier"
+          [attr.aria-label]="'Modifier ' + student.firstName + ' ' + student.lastName"
+          (click)="openForm(student)"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          matIconButton
+          matTooltip="Supprimer"
+          [attr.aria-label]="'Supprimer ' + student.firstName + ' ' + student.lastName"
+          (click)="remove(student)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </td>
+    </ng-container>
 
-  @if (list.error(); as message) {
-    <div class="empty" role="alert">
-      <p>{{ message }}</p>
-      <button matButton="outlined" (click)="list.reload()">Réessayer</button>
-    </div>
-  } @else {
-    <div class="table-scroll">
-      <table mat-table [dataSource]="list.items()" matSort (matSortChange)="list.sortBy($event)">
-        <ng-container matColumnDef="code">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>Code</th>
-          <td mat-cell *matCellDef="let student">{{ student.code }}</td>
-        </ng-container>
-        <ng-container matColumnDef="lastName">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>Nom</th>
-          <td mat-cell *matCellDef="let student">{{ student.lastName }}</td>
-        </ng-container>
-        <ng-container matColumnDef="firstName">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>Prénom</th>
-          <td mat-cell *matCellDef="let student">{{ student.firstName }}</td>
-        </ng-container>
-        <ng-container matColumnDef="email">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>Email</th>
-          <td mat-cell *matCellDef="let student">{{ student.email ?? '—' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="phone">
-          <th mat-header-cell *matHeaderCellDef>Téléphone</th>
-          <td mat-cell *matCellDef="let student">{{ student.phone ?? '—' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="programCode">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>Filière</th>
-          <td mat-cell *matCellDef="let student">{{ student.programCode ?? '—' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef>Actions</th>
-          <td mat-cell *matCellDef="let student">
-            <button
-              matIconButton
-              matTooltip="Modifier"
-              [attr.aria-label]="'Modifier ' + student.firstName + ' ' + student.lastName"
-              (click)="openForm(student)"
-            >
-              <mat-icon>edit</mat-icon>
-            </button>
-            <button
-              matIconButton
-              matTooltip="Supprimer"
-              [attr.aria-label]="'Supprimer ' + student.firstName + ' ' + student.lastName"
-              (click)="remove(student)"
-            >
-              <mat-icon>delete</mat-icon>
-            </button>
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-      </table>
-    </div>
-    @if (!list.loading() && list.items().length === 0) {
-      <p class="empty">Aucun étudiant ne correspond à votre recherche.</p>
-    }
-  }
-
-  <mat-paginator
-    [length]="list.total()"
-    [pageIndex]="list.pageIndex()"
-    [pageSize]="list.pageSize()"
-    [pageSizeOptions]="[5, 10, 25, 50]"
-    (page)="list.changePage($event)"
-  />
-</section>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+</app-list-panel>

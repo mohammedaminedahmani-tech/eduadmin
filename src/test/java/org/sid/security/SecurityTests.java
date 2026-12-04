@@ -100,13 +100,35 @@ class SecurityTests {
         mvc.perform(get("/api/students").header("Authorization", token("scolarite") + "x"))
                 .andExpect(status().isUnauthorized());
 
-        Instant past = Instant.now().minusSeconds(7200);
-        String expired = jwtEncoder.encode(JwtEncoderParameters.from(
-                JwsHeader.with(MacAlgorithm.HS256).build(),
-                JwtClaimsSet.builder().subject("scolarite@eduadmin.test")
-                        .issuedAt(past).expiresAt(past.plusSeconds(60)).build())).getTokenValue();
-        mvc.perform(get("/api/students").header("Authorization", "Bearer " + expired))
+        String id = userRepository.findByEmail("scolarite@eduadmin.test").orElseThrow().getId().toString();
+        Instant now = Instant.now();
+        mvc.perform(get("/api/students").header("Authorization", signed(id, now))).andExpect(status().isOk());
+        mvc.perform(get("/api/students").header("Authorization", signed(id, now.minusSeconds(7200))))
                 .andExpect(status().isUnauthorized());
+        // Jeton bien signé, mais qui ne désigne aucun compte
+        for (String subject : new String[] {"999999", "scolarite@eduadmin.test"}) {
+            mvc.perform(get("/api/students").header("Authorization", signed(subject, now)))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    /** Jeton signé avec la clé du serveur, valable une minute. */
+    private String signed(String subject, Instant issuedAt) {
+        return "Bearer " + jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(),
+                JwtClaimsSet.builder().subject(subject)
+                        .issuedAt(issuedAt).expiresAt(issuedAt.plusSeconds(60)).build())).getTokenValue();
+    }
+
+    @Test
+    void sessionSurvivesAnEmailChange() throws Exception {
+        String token = token("scolarite");
+        AppUser user = userRepository.findByEmail("scolarite@eduadmin.test").orElseThrow();
+        user.setEmail("nouvelle.adresse@eduadmin.test");
+        userRepository.saveAndFlush(user);
+
+        mvc.perform(get("/api/auth/me").header("Authorization", token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("nouvelle.adresse@eduadmin.test"));
     }
 
     // ===================== Droits par rôle =====================

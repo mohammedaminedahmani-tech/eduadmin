@@ -7,6 +7,7 @@ import java.util.Locale;
 import org.sid.dto.LoginRequest;
 import org.sid.dto.LoginResponse;
 import org.sid.dto.UserDto;
+import org.sid.entites.AppUser;
 import org.sid.repository.AppUserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -51,16 +52,19 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Ce compte est désactivé");
         }
 
+        AppUser user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Compte introuvable"));
         Instant now = Instant.now();
         Instant expiresAt = now.plus(tokenDuration);
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .subject(email)
+                // L'identifiant ne change jamais, contrairement à l'email
+                .subject(user.getId().toString())
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
-        return new LoginResponse(token, expiresAt, profile(email));
+        return new LoginResponse(token, expiresAt, UserDto.from(user));
     }
 
     public UserDto profile(String email) {

@@ -23,7 +23,7 @@ public class JwtUserConverter implements Converter<Jwt, AbstractAuthenticationTo
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
-        UserDetails user = userDetailsService.loadUserByUsername(jwt.getSubject());
+        UserDetails user = userDetailsService.loadUserById(jwt.getSubject());
         new AccountStatusUserDetailsChecker().check(user);
         return new JwtAuthenticationToken(jwt, user.getAuthorities(), user.getUsername());
     }

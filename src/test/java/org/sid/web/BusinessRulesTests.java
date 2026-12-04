@@ -230,6 +230,54 @@ class BusinessRulesTests {
     }
 
     @Test
+    void studentAccountCanBecomeStaffAccount() throws Exception {
+        Long id = userRepository.findByEmail("mohamed.alami@eduadmin.test").orElseThrow().getId();
+        as("mohamed.alami", get("/api/users")).andExpect(status().isForbidden());
+        as("admin", json(put("/api/users/{id}", id), """
+                {"email":"mohamed.alami@eduadmin.test","fullName":"Mohamed Alami","role":"COMPTABLE"}"""))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("COMPTABLE"));
+        as("admin", get("/api/users/{id}", id)).andExpect(jsonPath("$.role").value("COMPTABLE"))
+                .andExpect(jsonPath("$.studentCode").doesNotExist());
+
+        // Les nouveaux droits s'appliquent, et le dossier de l'étudiant reste traitable sans compte
+        int payment = JsonPath.read(as("mohamed.alami", get("/api/payments").param("status", "CREATED")
+                .param("studentCode", "112233")).andExpect(jsonPath("$.totalElements").value(1))
+                .andReturn().getResponse().getContentAsString(), "$.content[0].id");
+        as("comptable", patch("/api/payments/{id}/validate", payment)).andExpect(status().isOk());
+    }
+
+    @Test
+    void renamingStudentAlsoRenamesAccount() throws Exception {
+        as("scolarite", json(put("/api/students/112344"), """
+                {"code":"112344","firstName":"Lina","lastName":"Sebti Alaoui","email":"lina.sebti@eduadmin.test"}"""))
+                .andExpect(status().isOk());
+        as("lina.sebti", get("/api/auth/me")).andExpect(jsonPath("$.fullName").value("Lina Sebti Alaoui"));
+    }
+
+    @Test
+    void programAndYearCrud() throws Exception {
+        String program = """
+                {"code":"NEW","name":"%s","capacity":10,"annualFees":1500.50,"active":%s}""";
+        int id = id(as("scolarite", json(post("/api/programs"), program.formatted("Nouvelle", true)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.remainingSeats").value(10)));
+        as("scolarite", json(put("/api/programs/{id}", id), program.formatted("Renommée", false)))
+                .andExpect(status().isOk());
+        as("scolarite", get("/api/programs/{id}", id)).andExpect(jsonPath("$.name").value("Renommée"))
+                .andExpect(jsonPath("$.active").value(false));
+        as("scolarite", delete("/api/programs/{id}", id)).andExpect(status().isNoContent());
+        as("scolarite", get("/api/programs/{id}", id)).andExpect(status().isNotFound());
+
+        String year = """
+                {"label":"2027-2028","startDate":"2027-09-01","endDate":"2028-07-15","enrollmentOpen":%s}""";
+        int yearId = id(as("scolarite", json(post("/api/academic-years"), year.formatted(false)))
+                .andExpect(status().isCreated()));
+        as("scolarite", json(put("/api/academic-years/{id}", yearId), year.formatted(true)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.enrollmentOpen").value(true));
+        as("scolarite", delete("/api/academic-years/{id}", yearId)).andExpect(status().isNoContent());
+        as("scolarite", get("/api/academic-years")).andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
     void adminCannotLockHimselfOut() throws Exception {
         Long id = userRepository.findByEmail("admin@eduadmin.test").orElseThrow().getId();
         as("admin", json(patch("/api/users/{id}/enabled", id), "{\"enabled\":false}")).andExpect(status().isConflict());

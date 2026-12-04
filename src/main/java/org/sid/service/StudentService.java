@@ -53,6 +53,10 @@ public class StudentService {
     public StudentDto update(String code, StudentRequest request) {
         Student student = getByCode(code);
         fill(student, request);
+        // Le nom du compte de connexion suit celui de la fiche (120 caractères en base)
+        String name = student.getFirstName() + " " + student.getLastName();
+        userRepository.findByStudentId(student.getId())
+                .ifPresent(user -> user.setFullName(name.substring(0, Math.min(name.length(), 120))));
         return StudentDto.from(student);
     }
 

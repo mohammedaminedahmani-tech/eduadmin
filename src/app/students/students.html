@@ -1,0 +1,90 @@
+<div class="students-container">
+
+  <h2>Liste des étudiants</h2>
+
+  <p>Nombre d'étudiants : {{ students.length }}</p>
+
+  <!-- Messages de confirmation / d'erreur -->
+  @if (successMessage) {
+    <div class="alert alert-success">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="alert alert-error">{{ errorMessage }}</div>
+  }
+
+  <button class="btn-add" (click)="toggleForm()">
+    {{ showForm ? '✕ Fermer le formulaire' : '+ Ajouter un étudiant' }}
+  </button>
+
+  <!-- Formulaire d'ajout -->
+  @if (showForm) {
+    <form class="student-form" (ngSubmit)="saveStudent()">
+
+      <div class="form-row">
+        <label>
+          Code *
+          <input type="text" name="code" [(ngModel)]="newStudent.code" placeholder="ex : 112288" />
+        </label>
+
+        <label>
+          Prénom *
+          <input type="text" name="firstName" [(ngModel)]="newStudent.firstName" placeholder="ex : Sara" />
+        </label>
+
+        <label>
+          Nom
+          <input type="text" name="lastName" [(ngModel)]="newStudent.lastName" placeholder="ex : Amrani" />
+        </label>
+
+        <label>
+          Programme *
+          <select name="programId" [(ngModel)]="newStudent.programId">
+            <option value="">-- Choisir --</option>
+            <option value="GLSID">GLSID</option>
+            <option value="BDCC">BDCC</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-save">Enregistrer</button>
+        <button type="button" class="btn-cancel" (click)="resetForm()">Vider</button>
+      </div>
+
+    </form>
+  }
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Code</th>
+        <th>Prénom</th>
+        <th>Nom</th>
+        <th>Programme</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      @for (student of students; track student.id) {
+        <tr>
+          <td>{{ student.id }}</td>
+          <td>{{ student.code }}</td>
+          <td>{{ student.firstName }}</td>
+          <td>{{ student.lastName ?? '—' }}</td>
+          <td>{{ student.programId }}</td>
+          <td>
+            <button class="btn-edit">Modifier</button>
+            <button class="btn-delete">Supprimer</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="6">Aucun étudiant trouvé</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+</div>

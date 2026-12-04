@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.sid.entites.AcademicYear;
 import org.sid.entites.AppUser;
@@ -274,7 +275,7 @@ public class DemoDataInitializer implements CommandLineRunner {
     }
 
     private boolean isFullyPaid(Enrollment enrollment) {
-        return paymentRepository.sumByEnrollmentAndStatus(enrollment.getId(), PaymentStatus.VALIDATED)
+        return paymentRepository.sumByEnrollment(enrollment.getId(), List.of(PaymentStatus.VALIDATED))
                 .compareTo(enrollment.getTotalFees()) >= 0;
     }
 

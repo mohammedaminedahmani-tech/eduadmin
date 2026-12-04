@@ -1,65 +1,94 @@
 package org.sid.service;
 
-import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
+import org.sid.dto.PageQuery;
+import org.sid.dto.PageResponse;
 import org.sid.dto.StudentDto;
 import org.sid.dto.StudentRequest;
-import org.sid.entites.Program;
 import org.sid.entites.Student;
-import org.sid.repository.ProgramRepository;
+import org.sid.exception.BusinessException;
+import org.sid.exception.NotFoundException;
+import org.sid.repository.AppUserRepository;
+import org.sid.repository.EnrollmentRepository;
+import org.sid.repository.NotificationRepository;
 import org.sid.repository.StudentRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class StudentService {
 
+    private static final Map<String, String> SORT_COLUMNS = Map.of(
+            "code", "code", "firstName", "firstName", "lastName", "lastName",
+            "email", "email", "programCode", "program.code");
+
     private final StudentRepository studentRepository;
-    private final ProgramRepository programRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final AppUserRepository userRepository;
+    private final NotificationRepository notificationRepository;
 
-    public StudentService(StudentRepository studentRepository, ProgramRepository programRepository) {
-        this.studentRepository = studentRepository;
-        this.programRepository = programRepository;
-    }
-
-    public List<StudentDto> findAll() {
-        return studentRepository.findAll().stream().map(StudentDto::from).toList();
-    }
-
-    public List<StudentDto> findByProgram(String programCode) {
-        return studentRepository.findByProgramCode(programCode).stream().map(StudentDto::from).toList();
+    public PageResponse<StudentDto> search(String search, String programCode, PageQuery query) {
+        return PageResponse.of(studentRepository.search(PageQuery.like(search), programCode,
+                query.toPageable(SORT_COLUMNS, "lastName,asc")), StudentDto::from);
     }
 
     public StudentDto findByCode(String code) {
-        return studentRepository.findByCode(code).map(StudentDto::from)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Étudiant introuvable : " + code));
+        return StudentDto.from(getByCode(code));
     }
 
     @Transactional
     public StudentDto create(StudentRequest request) {
-        if (studentRepository.existsByCode(request.code())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Un étudiant existe déjà avec le code " + request.code());
-        }
-        Student student = Student.builder()
-                .code(request.code())
-                .firstName(request.firstName())
-                .lastName(request.lastName())
-                .program(findProgram(request.programId()))
-                .build();
+        Student student = new Student();
+        fill(student, request);
         return StudentDto.from(studentRepository.save(student));
     }
 
-    private Program findProgram(String code) {
-        if (code == null || code.isBlank()) {
-            return null; // pas encore de filière
+    @Transactional
+    public StudentDto update(String code, StudentRequest request) {
+        Student student = getByCode(code);
+        fill(student, request);
+        return StudentDto.from(student);
+    }
+
+    /** Suppression possible seulement sans inscription ; le compte de connexion est supprimé avec l'étudiant. */
+    @Transactional
+    public void delete(String code) {
+        Student student = getByCode(code);
+        if (enrollmentRepository.existsByStudentId(student.getId())) {
+            throw new BusinessException("Impossible de supprimer cet étudiant : il possède des inscriptions");
         }
-        return programRepository.findByCode(code)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Filière inconnue : " + code));
+        userRepository.findByStudentId(student.getId()).ifPresent(user -> {
+            notificationRepository.deleteForUser(user.getId());
+            userRepository.delete(user);
+            userRepository.flush();
+        });
+        studentRepository.delete(student);
+    }
+
+    private void fill(Student student, StudentRequest request) {
+        String email = request.email().toLowerCase(Locale.ROOT);
+        if (!request.code().equalsIgnoreCase(student.getCode()) && studentRepository.existsByCode(request.code())) {
+            throw new BusinessException("Un étudiant existe déjà avec le code " + request.code());
+        }
+        if (!email.equalsIgnoreCase(student.getEmail()) && studentRepository.existsByEmail(email)) {
+            throw new BusinessException("Un étudiant existe déjà avec l'email " + email);
+        }
+        student.setCode(request.code());
+        student.setFirstName(request.firstName().trim());
+        student.setLastName(request.lastName().trim());
+        student.setEmail(email);
+        student.setPhone(request.phone() == null || request.phone().isBlank() ? null : request.phone().trim());
+        student.setBirthDate(request.birthDate());
+    }
+
+    private Student getByCode(String code) {
+        return studentRepository.findByCode(code)
+                .orElseThrow(() -> new NotFoundException("Étudiant introuvable : " + code));
     }
 }

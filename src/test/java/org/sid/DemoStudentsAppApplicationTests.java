@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.sid.entites.AppUser;
 import org.sid.entites.Enrollment;
 import org.sid.entites.EnrollmentStatus;
+import org.sid.entites.Payment;
 import org.sid.entites.PaymentStatus;
 import org.sid.entites.Role;
 import org.sid.repository.AppUserRepository;
@@ -33,9 +35,7 @@ class DemoStudentsAppApplicationTests {
         assertThat(userRepository.findAll()).extracting(AppUser::isEnabled).contains(true, false);
         assertThat(enrollmentRepository.findAll()).extracting(Enrollment::getStatus)
                 .contains(EnrollmentStatus.values());
-        for (PaymentStatus status : PaymentStatus.values()) {
-            assertThat(paymentRepository.findByStatus(status)).isNotEmpty();
-        }
+        assertThat(paymentRepository.findAll()).extracting(Payment::getStatus).contains(PaymentStatus.values());
     }
 
     @Test
@@ -47,7 +47,7 @@ class DemoStudentsAppApplicationTests {
     void enrollmentIsPaidOnlyWhenFeesAreCovered() {
         assertThat(enrollmentRepository.findAll()).allSatisfy(e -> {
             boolean covered = paymentRepository
-                    .sumByEnrollmentAndStatus(e.getId(), PaymentStatus.VALIDATED)
+                    .sumByEnrollment(e.getId(), List.of(PaymentStatus.VALIDATED))
                     .compareTo(e.getTotalFees()) >= 0;
             assertThat(e.getStatus() == EnrollmentStatus.PAID).isEqualTo(covered);
         });

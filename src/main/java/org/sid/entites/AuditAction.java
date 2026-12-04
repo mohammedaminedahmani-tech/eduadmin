@@ -1,0 +1,11 @@
+package org.sid.entites;
+
+public enum AuditAction {
+    ENROLLMENT_REQUESTED,
+    ENROLLMENT_APPROVED,
+    ENROLLMENT_REJECTED,
+    ENROLLMENT_PAID,
+    PAYMENT_SUBMITTED,
+    PAYMENT_VALIDATED,
+    PAYMENT_REJECTED
+}

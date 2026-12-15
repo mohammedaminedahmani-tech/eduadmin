@@ -1,0 +1,125 @@
+<a matButton routerLink="/inscriptions"><mat-icon>arrow_back</mat-icon>Retour aux inscriptions</a>
+
+@if (error(); as message) {
+  <div class="empty" role="alert">
+    <p>{{ message }}</p>
+    <button matButton="outlined" (click)="load()">Réessayer</button>
+  </div>
+} @else if (enrollment(); as item) {
+  <div class="page-header">
+    <div>
+      <h1>{{ item.studentName }}</h1>
+      <p>Code {{ item.studentCode }} · {{ item.programName }} · {{ item.academicYear }}</p>
+    </div>
+    @if (canDecide) {
+      <div><app-enrollment-actions [enrollment]="item" (changed)="load()" /></div>
+    }
+    @if (isStudent && item.status === 'APPROVED') {
+      <button matButton="filled" (click)="pay(item)">
+        <mat-icon>upload_file</mat-icon>Déposer un paiement
+      </button>
+    }
+  </div>
+
+  <section class="panel block">
+    <h2>
+      Dossier <span class="chip chip-{{ item.status }}">{{ statusLabels[item.status] }}</span>
+    </h2>
+    <dl>
+      <div>
+        <dt>Frais de l'année</dt>
+        <dd>{{ item.totalFees | currency }}</dd>
+      </div>
+      @if (item.status === 'APPROVED' || item.status === 'PAID') {
+        <div>
+          <dt>Payé et validé</dt>
+          <dd>{{ item.paidAmount | currency }}</dd>
+        </div>
+        <div>
+          <dt>Reste à payer</dt>
+          <dd>{{ item.remainingAmount | currency }}</dd>
+        </div>
+      }
+      <div>
+        <dt>Demandée le</dt>
+        <dd>{{ item.requestedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+      @if (item.decidedAt) {
+        <div>
+          <dt>Traitée le</dt>
+          <dd>{{ item.decidedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          <dd class="by">par {{ item.decidedBy }}</dd>
+        </div>
+      }
+    </dl>
+    @if (item.rejectionReason) {
+      <p class="form-error">Motif du refus : {{ item.rejectionReason }}</p>
+    }
+    @if (item.status === 'APPROVED' || item.status === 'PAID') {
+      <mat-progress-bar
+        mode="determinate"
+        [value]="(100 * item.paidAmount) / item.totalFees"
+        aria-label="Part des frais déjà payée"
+      />
+    }
+  </section>
+
+  @if (canSeePayments) {
+    <section class="panel block">
+      <h2>Paiements</h2>
+      @if (payments().length === 0) {
+        <p>Aucun paiement déposé.</p>
+      } @else {
+        <div class="table-scroll">
+          <table mat-table [dataSource]="payments()">
+            <ng-container matColumnDef="date">
+              <th mat-header-cell *matHeaderCellDef>Date</th>
+              <td mat-cell *matCellDef="let payment">{{ payment.date | date: 'dd/MM/yyyy' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="type">
+              <th mat-header-cell *matHeaderCellDef>Moyen</th>
+              <td mat-cell *matCellDef="let payment">{{ typeLabel(payment) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="amount">
+              <th mat-header-cell *matHeaderCellDef class="amount">Montant</th>
+              <td mat-cell *matCellDef="let payment" class="amount">
+                {{ payment.amount | currency }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Statut</th>
+              <td mat-cell *matCellDef="let payment">
+                <app-payment-status [payment]="payment" />
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let payment">
+                <app-payment-actions [payment]="payment" (changed)="load()" />
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="paymentColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: paymentColumns"></tr>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  <section class="panel block">
+    <h2>Historique</h2>
+    <ol>
+      @for (entry of history(); track entry.id) {
+        <li>
+          <strong>{{ actionLabels[entry.action] }}</strong>
+          @if (entry.details) {
+            <span>{{ entry.details }}</span>
+          }
+          <small>{{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ entry.author }}</small>
+        </li>
+      }
+    </ol>
+  </section>
+} @else {
+  <mat-progress-bar mode="indeterminate" />
+}

@@ -1,0 +1,74 @@
+<h2 mat-dialog-title>Déposer un paiement</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    @if (loaded() && enrollments().length === 0) {
+      <p>Vous n'avez aucune inscription acceptée avec des frais à payer.</p>
+    } @else {
+      <div class="form-grid">
+        <mat-form-field appearance="outline" class="wide">
+          <mat-label>Inscription</mat-label>
+          <mat-select formControlName="enrollmentId">
+            @for (item of enrollments(); track item.id) {
+              <mat-option [value]="item.id">
+                {{ item.programCode }} {{ item.academicYear }} · reste
+                {{ item.remainingAmount | currency }}
+              </mat-option>
+            }
+          </mat-select>
+          <mat-error>Choisissez une inscription</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Montant (MAD)</mat-label>
+          <input matInput type="number" min="0.01" step="0.01" formControlName="amount" />
+          <mat-error>Saisissez un montant supérieur à zéro</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Moyen de paiement</mat-label>
+          <mat-select formControlName="type">
+            @for (type of types; track type.value) {
+              <mat-option [value]="type.value">{{ type.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Choisissez un moyen de paiement</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" floatLabel="always">
+          <mat-label>Date du paiement</mat-label>
+          <input matInput type="date" formControlName="date" [max]="today" />
+          <mat-error>Indiquez une date, au plus tard aujourd'hui</mat-error>
+        </mat-form-field>
+        <div class="file wide">
+          <button matButton="outlined" type="button" (click)="fileInput.click()">
+            <mat-icon>attach_file</mat-icon>Choisir le justificatif
+          </button>
+          <span>{{ form.value.file?.name ?? 'PDF, 5 Mo maximum' }}</span>
+          <input
+            #fileInput
+            type="file"
+            accept="application/pdf,.pdf"
+            aria-label="Justificatif PDF"
+            hidden
+            (change)="chooseFile(fileInput)"
+          />
+          @if (form.controls.file.touched && form.controls.file.invalid) {
+            <p class="form-error" role="alert">
+              {{ form.controls.file.getError('file') ?? 'Le justificatif est obligatoire.' }}
+            </p>
+          }
+        </div>
+      </div>
+    }
+    @if (state.error() ?? loadError(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close [disabled]="state.saving()">Annuler</button>
+    <button
+      matButton="filled"
+      type="submit"
+      [disabled]="state.saving() || enrollments().length === 0"
+    >
+      Envoyer
+    </button>
+  </mat-dialog-actions>
+</form>

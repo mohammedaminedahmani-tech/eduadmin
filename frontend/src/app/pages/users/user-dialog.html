@@ -1,0 +1,46 @@
+<h2 mat-dialog-title>{{ user ? 'Modifier un compte' : 'Créer un compte' }}</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Nom complet</mat-label>
+        <input matInput formControlName="fullName" />
+        <mat-error>Obligatoire, 120 caractères maximum</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Email de connexion</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="off" />
+        <mat-error>Saisissez un email valide</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Profil</mat-label>
+        <mat-select formControlName="role">
+          @for (role of roles; track role.value) {
+            <mat-option [value]="role.value">{{ role.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>Choisissez un profil</mat-error>
+      </mat-form-field>
+      @if (form.controls.studentCode.enabled) {
+        <mat-form-field appearance="outline">
+          <mat-label>Code étudiant</mat-label>
+          <input matInput formControlName="studentCode" />
+          <mat-hint>La fiche doit déjà exister</mat-hint>
+          <mat-error>Obligatoire pour un étudiant</mat-error>
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline">
+        <mat-label>{{ user ? 'Nouveau mot de passe (facultatif)' : 'Mot de passe' }}</mat-label>
+        <input matInput type="password" formControlName="password" autocomplete="new-password" />
+        <mat-error>8 à 72 caractères</mat-error>
+      </mat-form-field>
+    </div>
+    @if (state.error(); as message) {
+      <p class="form-error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close [disabled]="state.saving()">Annuler</button>
+    <button matButton="filled" type="submit" [disabled]="state.saving()">Enregistrer</button>
+  </mat-dialog-actions>
+</form>

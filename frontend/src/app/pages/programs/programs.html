@@ -1,0 +1,87 @@
+<div class="page-header">
+  <div>
+    <h1>Filières</h1>
+    <p>{{ list.total() }} filière{{ list.total() > 1 ? 's' : '' }}</p>
+  </div>
+  @if (canEdit) {
+    <button matButton="filled" (click)="openForm()"><mat-icon>add</mat-icon>Ajouter</button>
+  }
+</div>
+
+<app-list-panel [list]="list" empty="Aucune filière ne correspond à votre recherche.">
+  <form class="filters" [formGroup]="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Rechercher</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput formControlName="search" placeholder="Code ou nom" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>État</mat-label>
+      <mat-select formControlName="active">
+        <mat-option value="">Toutes</mat-option>
+        <mat-option value="true">Actives</mat-option>
+        <mat-option value="false">Inactives</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </form>
+
+  <table mat-table [dataSource]="list.items()" matSort (matSortChange)="list.sortBy($event)">
+    <ng-container matColumnDef="code">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Code</th>
+      <td mat-cell *matCellDef="let item">{{ item.code }}</td>
+    </ng-container>
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Nom</th>
+      <td mat-cell *matCellDef="let item">
+        {{ item.name }}
+        @if (item.description) {
+          <span class="reason">{{ item.description }}</span>
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="annualFees">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header class="amount">Frais annuels</th>
+      <td mat-cell *matCellDef="let item" class="amount">{{ item.annualFees | currency }}</td>
+    </ng-container>
+    <ng-container matColumnDef="capacity">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header class="amount">Capacité</th>
+      <td mat-cell *matCellDef="let item" class="amount">{{ item.capacity }}</td>
+    </ng-container>
+    <ng-container matColumnDef="remainingSeats">
+      <th mat-header-cell *matHeaderCellDef class="amount">Places restantes</th>
+      <td mat-cell *matCellDef="let item" class="amount">{{ item.remainingSeats }}</td>
+    </ng-container>
+    <ng-container matColumnDef="active">
+      <th mat-header-cell *matHeaderCellDef>État</th>
+      <td mat-cell *matCellDef="let item">
+        <span class="chip" [class.chip-on]="item.active">
+          {{ item.active ? 'Active' : 'Inactive' }}
+        </span>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>Actions</th>
+      <td mat-cell *matCellDef="let item">
+        <button
+          matIconButton
+          matTooltip="Modifier"
+          [attr.aria-label]="'Modifier ' + item.name"
+          (click)="openForm(item)"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          matIconButton
+          matTooltip="Supprimer"
+          [attr.aria-label]="'Supprimer ' + item.name"
+          (click)="remove(item)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+</app-list-panel>

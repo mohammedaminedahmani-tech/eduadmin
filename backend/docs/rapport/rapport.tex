@@ -1,0 +1,755 @@
+%=============================================================
+%  Rapport du projet intégrateur — EduAdmin
+%  Spring Boot + Angular : inscriptions et paiements universitaires
+%=============================================================
+
+\documentclass[a4paper, 12pt]{article}
+
+% --- PAQUETS DE BASE ET MISE EN PAGE ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{textcomp}
+\onehalfspacing
+
+% --- COULEURS PERSONNALISÉES ---
+\usepackage{xcolor}
+\definecolor{monbleu}{RGB}{26, 35, 126}
+\definecolor{monrouge}{RGB}{198, 40, 40}
+\definecolor{monvert}{RGB}{27, 94, 32}
+\definecolor{grisClair}{RGB}{248, 249, 255}
+\definecolor{monorange}{RGB}{230, 81, 0}
+
+% --- FIGURES ET TABLEAUX ---
+\usepackage{graphicx}
+\graphicspath{{captures/}}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+
+% --- MISE EN PAGE AVANCÉE ---
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{enumitem}
+
+% --- EN-TÊTE ET PIED DE PAGE ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small\textcolor{monbleu}{EduAdmin --- Spring Boot et Angular}}
+\lhead{\small\textcolor{gray}{Projet intégrateur --- ENSA Fès}}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\setlength{\headheight}{15pt}
+
+% --- STYLES DE SECTIONS ---
+\titleformat{\section}
+  {\Large\bfseries\color{monbleu}}
+  {\thesection}{1em}{}[\titlerule]
+\titleformat{\subsection}
+  {\large\bfseries\color{monbleu!80!black}}
+  {\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{monbleu!60!black}}
+  {\thesubsubsection}{1em}{}
+
+% --- HYPERLIENS ---
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% --- BOÎTES RÉUTILISABLES ---
+\newtcolorbox{interpretation}{colback=grisClair, colframe=monbleu!60, arc=3pt, boxrule=0.8pt, breakable}
+\newtcolorbox{verification}{colback=monvert!5, colframe=monvert, arc=3pt, boxrule=0.8pt, breakable}
+\newtcolorbox{attention}{colback=monorange!5, colframe=monorange, arc=3pt, boxrule=0.8pt, breakable}
+% « Ce que je montre au professeur » pendant la démonstration
+\newtcolorbox{demo}{colback=monvert!5, colframe=monvert, arc=3pt, boxrule=0.8pt, breakable,
+  title={\textbf{À montrer pendant la démonstration}}, fonttitle=\small}
+
+% Raccourci pour une figure
+\newcommand{\capture}[3][0.9]{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=#1\textwidth]{#2}
+\caption{#3}
+\end{figure}}
+
+% Style commun des tableaux
+\newcommand{\entete}{\rowcolor{monbleu!10}}
+% Texte à compléter avant l'impression
+\newcommand{\acompleter}[1]{\textcolor{monorange}{\textbf{[#1]}}}
+
+%=============================================================
+\begin{document}
+%=============================================================
+
+% ======================================================
+% PAGE DE TITRE
+% ======================================================
+\begin{titlepage}
+
+\large
+\begin{center}
+\includegraphics[width=1\textwidth]{ensafes.png}
+\end{center}
+
+\vspace{1.2cm}
+
+\centering
+
+{\color{monbleu} \rule{\linewidth}{2mm}}
+
+\vspace{0.5cm}
+
+{\Large \textsc{Projet intégrateur}} \\
+\vspace{1cm}
+
+{\Huge \bfseries \color{monbleu}EduAdmin\\[0.3cm] Inscriptions et paiements universitaires} \\
+\vspace{0.5cm}
+{\Large \textit{\color{monbleu}Application web métier\\
+Spring Boot, Spring Security, Spring Data JPA et Angular}} \\
+
+\vspace{1cm}
+
+{\color{monbleu} \rule{\linewidth}{2mm}}
+
+\vspace{1.5cm}
+
+\raggedleft
+
+\begin{tabular}{ll}
+\textbf{Module :}              & Frameworks de développement Web et JEE \\[2ex]
+\textbf{Filière :}             & 3IACN \\[2ex]
+\textbf{Réalisé par :}         & \textsc{Dahmani Mohammed Amine} (n\textsuperscript{o} 7) \\[2ex]
+                               & \textsc{El Harrasse Sofia} (n\textsuperscript{o} 10) \\[2ex]
+\textbf{Encadrant :}           & \acompleter{Nom de l'encadrant} \\[2ex]
+\textbf{Année universitaire :} & 2026/2027 \\[2ex]
+\end{tabular}
+
+\end{titlepage}
+
+%=============================================================
+% RÉSUMÉ
+%=============================================================
+\newpage
+
+\begin{tcolorbox}[
+  colback=grisClair,
+  colframe=monbleu,
+  title={\large\textbf{Résumé}},
+  fonttitle=\large\bfseries,
+  arc=5pt,
+  boxrule=1.5pt
+]
+\textbf{EduAdmin} gère les inscriptions et les paiements d'une université. Un étudiant demande
+une inscription dans une filière ; la \textbf{scolarité} l'accepte ou la refuse ; l'étudiant
+dépose ensuite ses paiements avec un justificatif PDF ; le \textbf{comptable} les vérifie
+jusqu'à ce que le dossier soit \textbf{soldé}. Un \textbf{administrateur} gère les comptes.
+
+L'application est composée d'une API REST \textbf{Spring Boot} sécurisée par \textbf{JWT},
+d'une base \textbf{MySQL/MariaDB} et d'une interface \textbf{Angular Material}. Elle compte
+8 entités, 4 profils aux droits différents, un processus à plusieurs états avec historique,
+des notifications, un tableau de bord par profil, une documentation Swagger et
+\textbf{108 tests automatisés} (71 côté backend, 37 côté frontend).
+\end{tcolorbox}
+
+\vspace{0.5cm}
+\newpage
+\tableofcontents
+
+%=============================================================
+\newpage
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+%=============================================================
+
+Dans beaucoup d'établissements, les inscriptions se font encore avec des fiches papier et des
+fichiers Excel : l'étudiant ne sait pas où en est sa demande, la scolarité ne voit pas les places
+restantes, et le comptable vérifie les reçus à la main sans historique.
+
+\textbf{Notre objectif} : une seule application où chaque acteur fait sa part, où chaque
+décision est vérifiée par le serveur et tracée, et où chacun est prévenu des changements.
+
+Le rapport suit l'ordre de la démonstration :
+\begin{enumerate}[leftmargin=1.5cm]
+  \item l'analyse du besoin et des profils ;
+  \item la conception : architecture, cas d'utilisation, classes et processus ;
+  \item les choix techniques, surtout la sécurité ;
+  \item le parcours complet dans l'application, profil par profil, avec les captures ;
+  \item les tests, l'installation, les difficultés et les perspectives.
+\end{enumerate}
+
+\begin{attention}
+\textbf{Comment lire ce rapport pendant la soutenance :} les encadrés verts
+\og À montrer pendant la démonstration \fg{} indiquent exactement quoi ouvrir et quoi cliquer.
+L'annexe~A résume tout le scénario sur une seule page.
+\end{attention}
+
+%=============================================================
+\newpage
+\section{Analyse du besoin}
+%=============================================================
+
+\subsection{Les utilisateurs et leurs droits}
+
+L'application a \textbf{4 profils}. Chacun ne voit que son menu, et surtout \textbf{le serveur
+refuse} toute action qui ne lui est pas permise (principe du moindre privilège).
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l X X}
+\toprule
+\entete Profil & Ce qu'il peut faire & Ce qui lui est interdit \\
+\midrule
+Administrateur & Créer, modifier, désactiver et réactiver les comptes ; changer un profil. &
+  Les données métier (étudiants, inscriptions, paiements). \\
+Scolarité & Gérer les étudiants, les filières et les années ; accepter ou refuser une inscription. &
+  Valider un paiement ; voir les paiements. \\
+Comptable & Voir les étudiants et les dossiers ; ouvrir les justificatifs ; valider ou refuser un paiement. &
+  Décider d'une inscription ; modifier les étudiants. \\
+Étudiant & Demander une inscription ; déposer un paiement avec son PDF ; suivre son dossier. &
+  Voir les dossiers et paiements des autres étudiants. \\
+\bottomrule
+\end{tabularx}
+\caption{Les quatre profils et leurs droits}
+\end{table}
+
+\subsection{Périmètre}
+
+\begin{itemize}[leftmargin=1.5cm]
+  \item \textbf{Inclus} : comptes et rôles, étudiants, filières (capacité et frais), années
+        universitaires (ouvertes ou fermées), inscriptions, paiements avec justificatif PDF,
+        historique, notifications internes, tableau de bord par profil.
+  \item \textbf{Hors périmètre} : paiement en ligne par carte, envoi d'e-mails, emplois du temps
+        et notes.
+\end{itemize}
+
+\subsection{Règles de gestion principales}
+
+\begin{enumerate}[leftmargin=1.5cm]
+  \item Une inscription n'est possible que si l'\textbf{année est ouverte} et la filière
+        \textbf{active}.
+  \item Une filière ne peut pas accepter plus d'étudiants que sa \textbf{capacité}.
+  \item Un étudiant n'a qu'\textbf{une inscription en cours par année} ; après un refus,
+        il peut redemander.
+  \item Un refus (inscription ou paiement) exige un \textbf{motif}, envoyé à l'étudiant.
+  \item Un paiement exige un \textbf{PDF} (5 Mo maximum), une date qui n'est pas dans le futur,
+        et un montant qui ne dépasse pas le \textbf{reste à payer}.
+  \item Une décision déjà prise ne peut pas être reprise (pas de double acceptation ou validation).
+  \item Quand le total validé atteint les frais, le dossier passe automatiquement à
+        \textbf{Soldée}.
+  \item On ne peut pas supprimer une donnée utilisée (une filière qui a des inscriptions, par exemple).
+\end{enumerate}
+
+%=============================================================
+\newpage
+\section{Conception}
+%=============================================================
+
+\subsection{Architecture}
+
+\capture{d1_architecture.png}{Architecture : trois parties indépendantes}
+
+\begin{interpretation}
+\begin{itemize}[leftmargin=0.5cm]
+  \item \textbf{Angular} et \textbf{Spring Boot} sont deux projets séparés, qui communiquent
+        uniquement en JSON par HTTP.
+  \item Le backend est organisé \textbf{en couches} : les contrôleurs reçoivent la requête, les
+        services appliquent les règles métier dans une transaction, les repositories accèdent à
+        la base. Les entités ne sortent jamais de l'API : on renvoie des \textbf{DTO}.
+  \item Les justificatifs PDF sont rangés sur le disque ; la base ne garde que leur nom.
+\end{itemize}
+\end{interpretation}
+
+\subsection{Diagramme de cas d'utilisation}
+
+\capture[0.85]{d2_cas_utilisation.png}{Cas d'utilisation par profil}
+
+\begin{interpretation}
+Les trois cas du haut sont communs à tous les profils. Chaque profil a ensuite ses propres
+actions. \og Consulter un dossier et son historique \fg{} est partagé par la scolarité et le
+comptable ; l'étudiant, lui, ne voit que son propre dossier.
+\end{interpretation}
+
+\subsection{Diagramme de classes}
+
+\capture{d3_classes.png}{Diagramme de classes (entités JPA)}
+
+\begin{interpretation}
+\begin{itemize}[leftmargin=0.5cm]
+  \item \textbf{8 entités} : Student, Program, AcademicYear, Enrollment, Payment, AppUser,
+        AuditLog et Notification.
+  \item \textbf{Enrollment} est au centre : elle relie un étudiant, une filière et une année.
+        Les paiements, l'historique et les décisions s'y rattachent.
+  \item Un compte (AppUser) peut être lié à une fiche étudiant : c'est ainsi qu'un étudiant ne
+        voit que ses données.
+  \item \textbf{Intégrité} : clés primaires et étrangères, colonnes uniques (code, email,
+        libellé), contraintes CHECK (capacité $> 0$, montant $> 0$, fin d'année après le début)
+        et unicité de l'inscription (étudiant, filière, année).
+  \item Les associations sont en chargement \textbf{paresseux} (\texttt{LAZY}) pour ne charger
+        que ce qui est utile.
+\end{itemize}
+\end{interpretation}
+
+\subsection{Processus métier principal}
+
+\capture{d4_processus.png}{De la demande d'inscription au dossier soldé}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\entete Transition & Acteur & Nouvel état & Conditions vérifiées par le serveur \\
+\midrule
+Demander & Étudiant & En attente & Année ouverte, filière active, pas d'autre inscription en cours cette année. \\
+Accepter & Scolarité & Acceptée & Demande en attente, place disponible dans la filière. \\
+Refuser & Scolarité & Refusée & Demande en attente, motif obligatoire. \\
+Déposer un paiement & Étudiant & À vérifier & Inscription acceptée, PDF, montant $\leq$ reste à payer. \\
+Valider & Comptable & Validé & Paiement à vérifier ; si tout est payé, l'inscription devient Soldée. \\
+Refuser & Comptable & Refusé & Paiement à vérifier, motif obligatoire. \\
+\bottomrule
+\end{tabularx}
+\caption{États et transitions}
+\end{table}
+
+\begin{interpretation}
+Chaque transition est enregistrée dans l'\textbf{historique} (auteur, date, action, détail) et
+crée une \textbf{notification} pour la personne concernée. Les opérations qui modifient plusieurs
+données (accepter et compter une place, valider et solder un dossier) se font dans
+\textbf{une seule transaction}. Le losange \og Reste à payer = 0 ? \fg{} n'est pas une action
+de la scolarité : le serveur le vérifie automatiquement après chaque validation.
+\end{interpretation}
+
+%=============================================================
+\newpage
+\section{Choix techniques}
+%=============================================================
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l l X}
+\toprule
+\entete Partie & Technologie & Rôle \\
+\midrule
+Backend & Spring Boot 4, Java 17 & API REST, contrôleurs Spring MVC. \\
+Données & Spring Data JPA, Hibernate & Entités, repositories, transactions. \\
+Base & MySQL / MariaDB (XAMPP) & Base relationnelle \texttt{gestion\_inscriptions}. \\
+Sécurité & Spring Security, JWT, BCrypt & Connexion, rôles, mots de passe chiffrés. \\
+Documentation & springdoc OpenAPI & Swagger UI. \\
+Frontend & Angular 21, Angular Material & Composants, routes, formulaires, graphiques (Chart.js). \\
+Tests & JUnit 5, MockMvc, H2 ; Vitest & Tests backend et frontend. \\
+\bottomrule
+\end{tabularx}
+\caption{Technologies utilisées}
+\end{table}
+
+\subsection{Sécurité : pourquoi JWT}
+
+\begin{enumerate}[leftmargin=1.5cm]
+  \item L'utilisateur envoie son email et son mot de passe à \texttt{POST /api/auth/login}.
+  \item Le serveur compare le mot de passe avec son \textbf{empreinte BCrypt} (jamais stocké en
+        clair) et renvoie un \textbf{jeton JWT signé}, valable 2 heures.
+  \item Angular garde ce jeton et l'ajoute à chaque requête grâce à un \textbf{intercepteur}
+        (en-tête \texttt{Authorization: Bearer ...}).
+  \item À chaque requête, Spring Security vérifie la signature, recharge le compte et refuse un
+        compte désactivé.
+\end{enumerate}
+
+\begin{interpretation}
+\begin{itemize}[leftmargin=0.5cm]
+  \item \textbf{Pourquoi JWT ?} L'API est \emph{stateless} : le serveur ne garde pas de session,
+        ce qui convient à un frontend séparé.
+  \item \textbf{401} : pas de jeton, ou jeton faux ou expiré. Angular renvoie alors vers la page
+        de connexion. \textbf{403} : connecté, mais rôle insuffisant.
+  \item \textbf{La protection est faite côté serveur} avec \texttt{@PreAuthorize} sur chaque
+        endpoint sensible, et une vérification de propriétaire (un étudiant ne lit que ses
+        données). Les guards Angular ne font que masquer les pages : ils ne suffisent pas seuls.
+  \item La clé de signature et les mots de passe de la base viennent de
+        \textbf{variables d'environnement} : aucun secret n'est dans Git.
+\end{itemize}
+\end{interpretation}
+
+\subsection{Robustesse}
+
+\begin{itemize}[leftmargin=1.5cm]
+  \item \textbf{Validation} des données en double : dans les formulaires Angular pour le confort,
+        et dans le backend (Bean Validation et règles métier) pour la fiabilité.
+  \item \textbf{Erreurs centralisées} : un \texttt{@RestControllerAdvice} renvoie toujours le même
+        format (statut, message clair, champs en erreur). Codes utilisés : 400, 401, 403, 404, 409.
+  \item \textbf{Accès simultanés} : un verrou sur la filière et sur le dossier empêche, par
+        exemple, d'accepter deux étudiants pour la dernière place, ou de valider deux fois le même
+        paiement.
+\end{itemize}
+
+%=============================================================
+\newpage
+\section{Démonstration de l'application}
+%=============================================================
+
+Les captures suivent le parcours à montrer, dans l'ordre. Tous les comptes de démonstration ont
+le mot de passe \texttt{Demo2026!}.
+
+\subsection{Connexion}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{01_connexion.png}\caption{Formulaire}\end{subfigure}
+\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{02_connexion_erreur.png}\caption{Mauvais mot de passe}\end{subfigure}
+\caption{Page de connexion}
+\end{figure}
+
+\begin{demo}
+Taper un mauvais mot de passe : le message ne dit pas si c'est l'email ou le mot de passe qui est
+faux (on ne donne pas d'indice à un attaquant).
+\end{demo}
+
+\subsection{Administrateur : gestion des comptes}
+
+\capture[0.8]{03_admin_accueil.png}{Tableau de bord de l'administrateur}
+\capture[0.8]{04_admin_comptes.png}{Liste des comptes : recherche, filtres, tri et pagination}
+\capture[0.8]{05_admin_compte_validation.png}{Formulaire de création : validation côté client}
+
+\begin{demo}
+\begin{itemize}[leftmargin=0.5cm]
+  \item Se connecter avec \texttt{admin@eduadmin.test}. Le menu ne contient que
+        \textbf{Accueil} et \textbf{Comptes}.
+  \item Filtrer par profil ou par état. Le compte \textbf{Driss Naciri} est désactivé : il ne
+        peut plus se connecter.
+  \item Cliquer sur \textbf{Créer un compte} et enregistrer un formulaire incomplet : chaque champ
+        affiche son erreur, rien n'est envoyé.
+\end{itemize}
+\end{demo}
+
+\subsection{Étudiant : demande d'inscription}
+
+\capture[0.8]{06_etudiant_accueil.png}{Tableau de bord d'une étudiante sans inscription}
+\capture[0.8]{07_etudiant_demande.png}{Demande d'inscription : année et filière}
+\capture[0.8]{08_etudiant_demande_envoyee.png}{Demande envoyée : message de succès, état En attente}
+
+\begin{demo}
+Se connecter avec \texttt{lina.sebti@eduadmin.test}, ouvrir \textbf{Mes inscriptions}, cliquer sur
+\textbf{Demander une inscription}, choisir GLSID et envoyer. La demande apparaît
+\textbf{En attente} et un message vert confirme l'envoi.
+\end{demo}
+
+\subsection{Scolarité : traitement des demandes}
+
+\capture[0.8]{09_scolarite_accueil.png}{Tableau de bord de la scolarité : indicateurs et graphiques}
+
+\begin{interpretation}
+Les indicateurs et les graphiques sont \textbf{calculés à partir de la base} : étudiants,
+demandes en attente, inscriptions acceptées, filières actives, répartition par filière et par
+statut. Les cartes \og Accès rapides \fg{} mènent directement aux pages courantes.
+\end{interpretation}
+
+\capture[0.8]{10_scolarite_etudiants.png}{Liste des étudiants : pagination côté serveur}
+\capture[0.8]{11_recherche_vide.png}{Recherche sans résultat : message clair}
+\capture[0.8]{12_scolarite_filieres.png}{Filières : capacité, frais et places restantes}
+
+\begin{demo}
+\begin{itemize}[leftmargin=0.5cm]
+  \item Se connecter avec \texttt{scolarite@eduadmin.test}.
+  \item Dans \textbf{Étudiants}, taper \og zzzz \fg{} : message \og Aucun étudiant ne correspond
+        à votre recherche \fg.
+  \item Dans \textbf{Filières}, montrer que SDIA n'a \textbf{plus de place} (0 place restante).
+\end{itemize}
+\end{demo}
+
+\capture[0.8]{13_scolarite_inscriptions_en_attente.png}{Inscriptions filtrées sur En attente}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{14_scolarite_refus_motif.png}\caption{Refus : motif obligatoire}\end{subfigure}
+\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\textwidth]{15_scolarite_confirmation.png}\caption{Acceptation : confirmation}\end{subfigure}
+\caption{Les deux décisions possibles}
+\end{figure}
+
+\capture[0.8]{16_scolarite_acceptee.png}{Demande de Lina acceptée : la liste se met à jour}
+
+\begin{demo}
+\begin{itemize}[leftmargin=0.5cm]
+  \item Filtrer sur \textbf{En attente}.
+  \item Cliquer \textbf{Refuser} sur Nadia Berrada : le motif est obligatoire. Cliquer
+        \textbf{Annuler} : aucun message, rien n'est modifié.
+  \item Cliquer \textbf{Accepter} sur Lina Sebti, puis confirmer.
+  \item \textbf{Règle métier à montrer} : accepter Nadia Berrada (SDIA, filière pleine) affiche
+        une erreur du serveur, \og filière complète \fg.
+\end{itemize}
+\end{demo}
+
+\subsection{Étudiant : notification et paiement}
+
+\capture[0.8]{17_etudiant_notifications.png}{Notification : la demande est acceptée}
+\capture[0.8]{18_etudiant_paiement.png}{Dépôt d'un paiement avec son justificatif PDF}
+\capture[0.8]{19_etudiant_paiement_depose.png}{Paiement déposé : état À vérifier}
+
+\begin{demo}
+Revenir sur le compte de Lina : la \textbf{cloche} affiche une notification. Ouvrir
+\textbf{Mes paiements}, \textbf{Déposer un paiement}. Essayer d'abord 20\,000 MAD : le serveur
+refuse, car le montant dépasse le reste à payer. Saisir ensuite 18\,000 MAD, choisir un PDF et
+envoyer.
+\end{demo}
+
+\subsection{Comptable : validation des paiements}
+
+\capture[0.8]{20_comptable_accueil.png}{Tableau de bord du comptable : encaissements et recouvrement}
+\capture[0.8]{21_comptable_paiements_a_verifier.png}{Paiements à vérifier}
+\capture[0.8]{22_comptable_paiement_valide.png}{Paiement de Lina validé}
+
+\begin{demo}
+Se connecter avec \texttt{comptable@eduadmin.test}. Dans \textbf{Paiements}, filtrer sur
+\textbf{À vérifier}, ouvrir le justificatif (icône PDF), puis \textbf{Valider} le paiement de Lina.
+\end{demo}
+
+\capture[0.8]{23_dossier_historique.png}{Dossier soldé et son historique complet}
+
+\begin{demo}
+Ouvrir le \textbf{Dossier} de Lina : il est \textbf{Soldé}, le reste à payer vaut 0, et
+l'historique montre les 5 étapes avec leur auteur et leur date. C'est la trace demandée par le
+cahier des charges.
+\end{demo}
+
+\subsection{Sécurité, API et affichage mobile}
+
+\capture[0.8]{24_acces_refuse.png}{Un étudiant qui tape l'adresse /comptes}
+
+\begin{demo}
+Connecté en étudiant, taper \texttt{http://localhost:4200/comptes} dans la barre d'adresse : la
+page \textbf{Accès refusé} s'affiche. Même en appelant l'API directement, le serveur répondrait
+\textbf{403}.
+\end{demo}
+
+\capture[0.8]{25_swagger.png}{Documentation Swagger de l'API}
+
+\begin{demo}
+Ouvrir \texttt{http://localhost:8181/swagger-ui/index.html}. Appeler \texttt{GET /api/students}
+sans jeton : réponse \textbf{401}. Se connecter avec \texttt{/api/auth/login}, copier le jeton
+dans \textbf{Authorize}, puis rappeler : réponse \textbf{200}.
+\end{demo}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.3\textwidth}\includegraphics[width=\textwidth]{26_mobile.png}\caption{Accueil}\end{subfigure}
+\hspace{1cm}
+\begin{subfigure}{0.3\textwidth}\includegraphics[width=\textwidth]{27_mobile_menu.png}\caption{Menu ouvert}\end{subfigure}
+\caption{Interface responsive sur téléphone}
+\end{figure}
+
+%=============================================================
+\newpage
+\section{Qualité et tests}
+%=============================================================
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabularx}{\textwidth}{l c l X}
+\toprule
+\entete Partie & Tests & Outils & Commande \\
+\midrule
+Backend & 71 & JUnit 5, MockMvc, base H2 & \texttt{.\textbackslash mvnw.cmd test} \\
+Frontend & 37 & Vitest, Angular TestBed & \texttt{npx ng test --watch=false} \\
+\bottomrule
+\end{tabularx}
+\caption{Tests automatisés : tous passent}
+\end{table}
+
+\begin{interpretation}
+\textbf{Ce que vérifient les tests du backend} (ils appellent la vraie API avec de vrais jetons,
+sur une base H2 en mémoire) :
+\begin{itemize}[leftmargin=0.5cm]
+  \item \textbf{Connexion et jeton} : mot de passe chiffré et jamais renvoyé ; jeton absent,
+        falsifié ou expiré refusé ; compte désactivé bloqué aussitôt.
+  \item \textbf{Droits} : pour chaque rôle et chaque ressource, la réponse attendue (200 ou 403) ;
+        un étudiant ne lit que ses données.
+  \item \textbf{Règles métier} : filière complète, double décision impossible, PDF obligatoire,
+        reste à payer jamais dépassé, dossier soldé quand tout est payé.
+  \item \textbf{Processus complet} : de la demande au dossier soldé, avec l'historique et les
+        notifications.
+  \item \textbf{Listes} : recherche, filtres, tri, pagination et résultat vide.
+\end{itemize}
+\textbf{Côté frontend} : connexion, menus par rôle, formulaires invalides jamais envoyés,
+bouton \og Annuler \fg{} sans effet, états de chargement et d'erreur.
+\end{interpretation}
+
+\begin{verification}
+Le parcours complet a aussi été vérifié à la main dans le navigateur, sur une vraie base
+MariaDB, y compris des demandes simultanées : aucune place ni aucun paiement n'est compté deux fois.
+\end{verification}
+
+%=============================================================
+\newpage
+\section{Guide d'installation}
+%=============================================================
+
+\subsection{Prérequis}
+
+JDK 17 ou plus, Node.js 22 et npm, XAMPP (MySQL/MariaDB) et Git.
+
+\subsection{Base de données}
+
+\begin{enumerate}[leftmargin=1.5cm]
+  \item Démarrer \textbf{MySQL} dans le panneau XAMPP (port 3306, utilisateur \texttt{root}).
+  \item Rien d'autre à faire : au premier lancement, le backend \textbf{crée la base}
+        \texttt{gestion\_inscriptions}, Hibernate \textbf{crée les tables} et les
+        \textbf{données de démonstration} sont insérées si la base est vide.
+  \item Pour repartir de zéro : supprimer la base dans phpMyAdmin, puis relancer le backend.
+\end{enumerate}
+
+\subsection{Configuration}
+
+Toutes les valeurs ont un défaut qui fonctionne avec XAMPP. On peut les changer par des
+variables d'environnement :
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily}l X}
+\toprule
+\entete \normalfont Variable & Rôle \\
+\midrule
+DB\_URL, DB\_USERNAME, DB\_PASSWORD & Connexion à la base. \\
+DB\_DIALECT & Dialecte Hibernate (MariaDB par défaut, MySQL 8 possible). \\
+JWT\_SECRET & Clé de signature des jetons (32 caractères minimum). \\
+FRONTEND\_URL & Adresse du frontend autorisée (CORS). \\
+PAYMENTS\_DIR & Dossier des justificatifs PDF. \\
+DEMO\_PASSWORD & Mot de passe des comptes de démonstration. \\
+\bottomrule
+\end{tabularx}
+\caption{Variables d'environnement}
+\end{table}
+
+\subsection{Lancement}
+
+\begin{enumerate}[leftmargin=1.5cm]
+  \item \textbf{Backend} : dans le dossier du projet Spring Boot, lancer
+        \texttt{.\textbackslash mvnw.cmd spring-boot:run}, puis attendre
+        \og Started DemoStudentsAppApplication \fg.
+  \item \textbf{Frontend} : dans le dossier Angular, lancer \texttt{npm install} (la première
+        fois), puis \texttt{npm start}.
+  \item Ouvrir \texttt{http://localhost:4200}. Swagger :
+        \texttt{http://localhost:8181/swagger-ui/index.html}.
+\end{enumerate}
+
+\begin{attention}
+L'ordre compte : \textbf{MySQL, puis le backend, puis le frontend}.
+\end{attention}
+
+\subsection{Comptes de démonstration}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{l >{\ttfamily}l X}
+\toprule
+\entete Profil & \normalfont Email & Situation de départ \\
+\midrule
+Administrateur & admin@eduadmin.test & Rachid Amrani \\
+Scolarité & scolarite@eduadmin.test & Latifa Zahiri \\
+Comptable & comptable@eduadmin.test & Hassan Filali \\
+Scolarité & ancien.agent@eduadmin.test & Compte désactivé : connexion refusée \\
+Étudiant & lina.sebti@eduadmin.test & Aucune inscription : parcours complet \\
+Étudiant & mohamed.alami@eduadmin.test & Inscrit en GLSID, un paiement à vérifier \\
+Étudiant & karim.fassi@eduadmin.test & Demande en attente (GLSID) \\
+Étudiant & nadia.berrada@eduadmin.test & Demande en attente sur SDIA, filière pleine \\
+Étudiant & anas.kettani@eduadmin.test & Inscription refusée \\
+Étudiant & sara.lahlou@eduadmin.test & Un paiement refusé \\
+\bottomrule
+\end{tabularx}
+\caption{Comptes de démonstration (mot de passe commun : \texttt{Demo2026!})}
+\end{table}
+
+%=============================================================
+\newpage
+\section{Difficultés et perspectives}
+%=============================================================
+
+\subsection{Difficultés rencontrées}
+
+\begin{itemize}[leftmargin=1.5cm]
+  \item \textbf{Accès simultanés} : deux acceptations en même temps pouvaient dépasser la
+        capacité d'une filière. Solution : verrouiller la filière et le dossier pendant la
+        transaction, et le vérifier sur la vraie base MariaDB, car H2 se comporte différemment.
+  \item \textbf{MariaDB de XAMPP} : certaines requêtes générées pour MySQL étaient refusées. Le
+        dialecte est maintenant configurable.
+  \item \textbf{Bouton Annuler} : une première version affichait un message de succès même
+        quand on annulait. Corrigé à un seul endroit, et couvert par des tests.
+  \item \textbf{Traduction automatique du navigateur} : elle remplaçait les textes et
+        l'affichage ne se mettait plus à jour. La page désactive désormais la traduction.
+  \item \textbf{Changement d'email} : il déconnectait l'utilisateur, car le jeton contenait
+        l'email. Le jeton contient maintenant l'identifiant du compte.
+\end{itemize}
+
+\subsection{Perspectives}
+
+\begin{itemize}[leftmargin=1.5cm]
+  \item Paiement en ligne et reçu PDF généré automatiquement.
+  \item Notifications par e-mail en plus des notifications internes.
+  \item Déploiement avec Docker (backend, frontend et base).
+  \item Export des listes en Excel pour la scolarité et la comptabilité.
+\end{itemize}
+
+%=============================================================
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+%=============================================================
+
+EduAdmin répond aux exigences du cahier des charges : 8 entités reliées, 4 profils aux droits
+réellement différents et vérifiés par le serveur, un processus complet de la demande au dossier
+soldé avec historique et notifications, des listes avec recherche, filtres, tri et pagination
+côté serveur, un tableau de bord par profil, une API documentée avec Swagger et 108 tests
+automatisés. Ce projet nous a surtout appris à placer chaque règle au bon endroit : le confort
+dans Angular, la sécurité et la cohérence dans Spring Boot.
+
+%=============================================================
+\newpage
+\appendix
+\section{Scénario de démonstration (une page)}
+%=============================================================
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\small
+\begin{tabularx}{\textwidth}{c l X}
+\toprule
+\entete \# & Compte & Ce que je fais et ce que je montre \\
+\midrule
+0 & --- & XAMPP (MySQL), backend et frontend lancés. Swagger ouvert dans un onglet. \\
+1 & mauvais mot de passe & Message d'erreur neutre. \\
+2 & admin & Menu réduit ; liste des comptes avec filtres ; compte désactivé ; formulaire invalide. \\
+3 & ancien.agent & Connexion refusée : compte désactivé. \\
+4 & lina.sebti & Demander une inscription en GLSID : En attente, message de succès. \\
+5 & scolarite & Tableau de bord ; recherche vide ; SDIA pleine ; refus avec motif puis Annuler ;
+    accepter Lina ; essayer d'accepter Nadia (SDIA) : erreur \og filière complète \fg. \\
+6 & lina.sebti & Notification ; 20\,000 MAD refusé (dépasse le reste) ; déposer 18\,000 MAD avec un PDF : À vérifier. \\
+7 & comptable & Tableau de bord ; filtre À vérifier ; ouvrir le PDF ; valider. \\
+8 & comptable & Dossier de Lina : Soldé et historique complet. \\
+9 & lina.sebti & Taper /comptes : Accès refusé. \\
+10 & Swagger & Requête sans jeton : 401 ; avec jeton étudiant sur /api/users : 403 ; avec le bon rôle : 200. \\
+11 & --- & Réduire la fenêtre : affichage mobile. Lancer les tests : 71 et 37 réussis. \\
+\bottomrule
+\end{tabularx}
+\caption{Ordre de la démonstration}
+\end{table}
+
+\end{document}
